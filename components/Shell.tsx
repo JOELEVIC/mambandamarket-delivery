@@ -4,7 +4,7 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
-  Building2, Code2, DollarSign, LayoutDashboard, LifeBuoy, LogOut, Map, Menu, Package, Truck, Users, UserCog, X, Bike, ChevronsUpDown, BadgeCheck, BookOpen,
+  Building2, Code2, DollarSign, LayoutDashboard, LifeBuoy, LogOut, Map, Menu, Package, Truck, Users, UserCog, X, Bike, ChevronsUpDown, BadgeCheck, BookOpen, MapPinned, Handshake,
 } from 'lucide-react';
 import { WelcomeTour } from './Guide';
 import ApplyForm from './ApplyForm';
@@ -16,7 +16,9 @@ const NAV = [
   { name: 'Control Tower', href: '/', icon: LayoutDashboard, perm: 'jobs.view' },
   { name: 'Jobs', href: '/jobs', icon: Package, perm: 'jobs.view' },
   { name: 'Fleet & Riders', href: '/fleet', icon: Users, perm: 'riders.view' },
+  { name: 'My map', href: '/map', icon: MapPinned, perm: 'setup.view' },
   { name: 'Coverage & Tariffs', href: '/setup', icon: Map, perm: 'setup.view' },
+  { name: 'Clients', href: '/clients', icon: Handshake, perm: 'jobs.view' },
   { name: 'Money', href: '/finance', icon: DollarSign, perm: 'finance.view' },
   { name: 'Team', href: '/team', icon: UserCog, perm: 'team.view' },
   { name: 'Developers', href: '/developers', icon: Code2, perm: 'developers.manage' },
