@@ -1,15 +1,25 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { Plus, Trash2, Upload } from 'lucide-react';
-import { del, get, patch, post } from '@/lib/api';
+import { Link2, Percent, Plus, Trash2, Upload } from 'lucide-react';
+import { del, get, patch, post, put } from '@/lib/api';
 import { useApi, useSession } from '@/lib/session';
 import { day } from '@/lib/format';
-import { Badge, Button, Card, Empty, ErrorNote, Field, Input, Modal, PageHeader, Select, Spinner, Table, Tabs, Textarea, useAction } from '@/components/ui';
+import { Badge, Button, Card, Empty, ErrorNote, Field, Input, Modal, PageHeader, Select, Spinner, Table, Tabs, Textarea, toast, useAction } from '@/components/ui';
 import { PageTip } from '@/components/Guide';
+import PlacePicker from '@/components/PlacePicker';
+import { DurationInput, durationLabel } from '@/components/Duration';
 
-type Tab = 'tariffs' | 'hubs' | 'coverage' | 'policies';
-type Lane = { from: string; to: string; band?: string; tier?: string; price_cents: number; restricted?: boolean };
+type Tab = 'tariffs' | 'speeds' | 'hubs' | 'coverage' | 'policies';
+type Lane = {
+  from: string; to: string; from_place?: string; to_place?: string; exclude?: boolean;
+  band?: string; tier?: string; price_cents: number; restricted?: boolean;
+  eta_min_minutes?: number; eta_max_minutes?: number;
+};
+type Level = {
+  code: string; name: string; name_fr?: string | null; eta_min_minutes: number; eta_max_minutes: number;
+  cutoff_time?: string | null; operating_days: number[]; opens_at: string; closes_at: string; is_active?: boolean; label?: string;
+};
 
 const PICKUP_MODES: Array<[string, string]> = [
   ['free', 'No pickup charge'], ['flat', 'Flat pickup fee'], ['double_delivery', 'Pickup costs the same as the delivery'],
@@ -19,6 +29,7 @@ const PICKUP_MODES: Array<[string, string]> = [
 function Tariffs() {
   const { can } = useSession();
   const cards = useApi<{ items: any[] }>('/carrier/rate-cards');
+  const levels = useApi<{ items: Level[] }>('/carrier/service-levels');
   const [edit, setEdit] = useState<any | null>(null);
   const [imp, setImp] = useState<{ name: string; csv: string; preview?: any } | null>(null);
   const { busy, run } = useAction();
@@ -67,23 +78,26 @@ function Tariffs() {
               {edit.pickup_rule?.mode === 'delivery_discount' && <Field label="Discount %"><Input type="number" min={0} max={100} value={(edit.pickup_rule.discount_bps ?? 0) / 100} onChange={(e) => setEdit({ ...edit, pickup_rule: { ...edit.pickup_rule, discount_bps: Math.round(Number(e.target.value) * 100) } })} /></Field>}
               <Field label="Cash-on-delivery fee %" hint="Charged on the cash collected, rounded up to 25 FCFA"><Input type="number" min={0} step={0.5} disabled={!manage} value={(edit.cod_fee_bps ?? 0) / 100} onChange={(e) => setEdit({ ...edit, cod_fee_bps: Math.round(Number(e.target.value) * 100) })} /></Field>
             </div>
-            <div className="max-h-[45vh] overflow-y-auto">
-              <Table head={['From', 'To', 'Price (FCFA)', 'Restricted', '']}>
-                {(edit.lanes as Lane[]).map((l, i) => (
-                  <tr key={i}>
-                    <td className="py-2 pr-2"><Input value={l.from} disabled={!manage} onChange={(e) => { const lanes = [...edit.lanes]; lanes[i] = { ...l, from: e.target.value }; setEdit({ ...edit, lanes }); }} /></td>
-                    <td className="py-2 pr-2"><Input value={l.to} disabled={!manage} onChange={(e) => { const lanes = [...edit.lanes]; lanes[i] = { ...l, to: e.target.value }; setEdit({ ...edit, lanes }); }} /></td>
-                    <td className="py-2 pr-2 w-36"><Input type="number" min={0} step={25} value={l.price_cents} disabled={!manage} onChange={(e) => { const lanes = [...edit.lanes]; lanes[i] = { ...l, price_cents: Number(e.target.value) }; setEdit({ ...edit, lanes }); }} /></td>
-                    <td className="py-2 pr-2 text-center"><input type="checkbox" checked={!!l.restricted} disabled={!manage} onChange={(e) => { const lanes = [...edit.lanes]; lanes[i] = { ...l, restricted: e.target.checked }; setEdit({ ...edit, lanes }); }} /></td>
-                    <td className="py-2">{manage && <button aria-label="Remove" className="text-mute hover:text-rose-300" onClick={() => setEdit({ ...edit, lanes: edit.lanes.filter((_: Lane, k: number) => k !== i) })}><Trash2 className="w-4 h-4" /></button>}</td>
-                  </tr>
-                ))}
-              </Table>
-              {(edit.lanes ?? []).length === 0 && <p className="text-sm text-mute py-4">“From” is <b>hub</b> (your office), a neighbourhood, a zone, or <b>*</b> for anywhere. “To” is a neighbourhood name.</p>}
-            </div>
+            <LaneEditor lanes={edit.lanes as Lane[]} manage={manage} levels={levels.data?.items ?? []}
+              onChange={(lanes) => setEdit({ ...edit, lanes })} />
             {manage && (
               <div className="flex flex-wrap gap-2">
-                <Button variant="ghost" size="sm" onClick={() => setEdit({ ...edit, lanes: [...edit.lanes, { from: 'hub', to: '', price_cents: 1000 }] })}><Plus className="w-4 h-4" />Add destination</Button>
+                <Button variant="ghost" size="sm" onClick={() => setEdit({ ...edit, lanes: [{ from: 'hub', to: '', price_cents: 1000 }, ...edit.lanes] })}><Plus className="w-4 h-4" />Add destination</Button>
+                <Button variant="ghost" size="sm" onClick={() => {
+                  const pct = Number(prompt('Change every price by what percent? (e.g. 10 or -5)') ?? '');
+                  if (!pct || !Number.isFinite(pct)) return;
+                  setEdit({ ...edit, lanes: (edit.lanes as Lane[]).map((l) => l.exclude ? l : { ...l, price_cents: Math.max(0, Math.round((l.price_cents * (1 + pct / 100)) / 25) * 25) }) });
+                }}><Percent className="w-4 h-4" />Change all prices</Button>
+                {edit.id && (edit.lanes as Lane[]).some((l) => !l.to_place && l.to) && (
+                  <Button variant="ghost" size="sm" busy={busy === 'link'} onClick={async () => {
+                    const r = await run('link', () => post<{ linked: number; unknown_places?: string[] }>(`/carrier/rate-cards/${edit.id}/link-places`, {}));
+                    if (r) {
+                      toast(`${r.linked} destination${r.linked === 1 ? '' : 's'} matched to the map${r.unknown_places?.length ? `; not found: ${r.unknown_places.slice(0, 6).join(', ')}` : ''}`);
+                      const fresh = await get<{ items: Array<{ id: string }> }>('/carrier/rate-cards');
+                      const it = fresh.items.find((x) => x.id === edit.id); if (it) setEdit(it); void cards.reload();
+                    }
+                  }}><Link2 className="w-4 h-4" />Match names to the map</Button>
+                )}
                 <span className="flex-1" />
                 <Button variant="ghost" busy={busy === 'save'} onClick={saveCard}>Save draft</Button>
                 {edit.id && edit.status !== 'published' && <Button busy={busy === 'pub'} onClick={() => publish(edit.id)}>Publish</Button>}
@@ -116,6 +130,142 @@ function Tariffs() {
         )}
       </Modal>
     </>
+  );
+}
+
+const FROM_OPTIONS: Array<[string, string]> = [['hub', 'Your office (hub)'], ['*', 'Anywhere']];
+
+/** Routes on the map: pick the destination from Map 0, choose the speed, set
+ *  the price. Places inside a priced one follow it; "Don't deliver" carves one
+ *  out. Old free-text rows stay editable until they are matched. */
+function LaneEditor({ lanes, onChange, manage, levels }: { lanes: Lane[]; onChange: (l: Lane[]) => void; manage: boolean; levels: Level[] }) {
+  const set = (i: number, patch: Partial<Lane>) => { const next = [...lanes]; next[i] = { ...lanes[i]!, ...patch }; onChange(next); };
+  const active = levels.filter((l) => l.is_active !== false);
+  const speedOf = (code?: string) => active.find((l) => l.code === (code || 'standard'));
+  return (
+    <div className="max-h-[45vh] overflow-y-auto space-y-2 pr-1">
+      {lanes.length === 0 && <p className="text-sm text-mute py-4">Add a destination: search a district or quarter on the map. Price a district once and every quarter inside it follows.</p>}
+      {lanes.map((l, i) => {
+        const speed = speedOf(l.tier);
+        const time = l.eta_max_minutes ? durationLabel(l.eta_min_minutes ?? 0, l.eta_max_minutes) : speed ? durationLabel(speed.eta_min_minutes, speed.eta_max_minutes) : null;
+        const fromKnown = FROM_OPTIONS.some(([v]) => v === l.from);
+        return (
+          <div key={i} className={`rounded-xl border p-2 space-y-2 ${l.exclude ? 'border-rose-400/30 bg-rose-400/5' : 'border-line'}`}>
+            <div className="grid grid-cols-[minmax(0,9rem)_minmax(0,1fr)] gap-2 items-center">
+              <Select aria-label="From" value={fromKnown ? l.from : '__other'} disabled={!manage} onChange={(e) => e.target.value !== '__other' && set(i, { from: e.target.value, from_place: undefined })}>
+                {FROM_OPTIONS.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
+                {!fromKnown && <option value="__other">{l.from}</option>}
+              </Select>
+              <div className="min-w-0">
+                {l.to_place || !l.to
+                  ? <PlacePicker value={l.to_place ? { id: l.to_place, name: l.to } : null} disabled={!manage} kinds="district,quarter,sub_quarter,street,landmark,city"
+                      onChange={(p) => set(i, p ? { to_place: p.id, to: p.name } : { to_place: undefined, to: '' })} />
+                  : (
+                    <div className="flex items-center gap-2">
+                      <Input value={l.to} disabled={!manage} onChange={(e) => set(i, { to: e.target.value })} />
+                      <Badge tone="amber">Not on map</Badge>
+                    </div>
+                  )}
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <Select aria-label="Speed" className="w-40!" value={l.tier || 'standard'} disabled={!manage || l.exclude} onChange={(e) => set(i, { tier: e.target.value === 'standard' ? undefined : e.target.value })}>
+                {active.length === 0 && <option value="standard">Standard</option>}
+                {active.map((s) => <option key={s.code} value={s.code}>{s.name}</option>)}
+                {l.tier && !speedOf(l.tier) && <option value={l.tier}>{l.tier} (off)</option>}
+              </Select>
+              {l.exclude
+                ? <span className="text-sm text-rose-300 px-2">Not delivered here</span>
+                : <>
+                    <Input aria-label="Price (FCFA)" className="w-32!" type="number" min={0} step={25} value={l.price_cents} disabled={!manage} onChange={(e) => set(i, { price_cents: Number(e.target.value) })} />
+                    <span className="text-xs text-mute">FCFA{time ? ` · ${time}` : ''}</span>
+                  </>}
+              <span className="flex-1" />
+              <label className="flex items-center gap-1.5 text-xs text-mute whitespace-nowrap" title="Carve this place out of a larger priced area">
+                <input type="checkbox" checked={!!l.exclude} disabled={!manage || !l.to_place} onChange={(e) => set(i, { exclude: e.target.checked || undefined })} />Don’t deliver
+              </label>
+              {manage && <button aria-label="Remove" className="text-mute hover:text-rose-300 p-1" onClick={() => onChange(lanes.filter((_, k) => k !== i))}><Trash2 className="w-4 h-4" /></button>}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+/** Speeds: each one is a promise (how long, until when you take orders, which
+ *  days). Every route is priced per speed, so price and time are one choice. */
+function Speeds() {
+  const res = useApi<{ items: Level[] }>('/carrier/service-levels');
+  if (res.error) return <ErrorNote error={res.error} />;
+  if (!res.data) return <Spinner />;
+  return <SpeedsForm key={JSON.stringify(res.data.items)} initial={res.data.items.filter((l) => l.is_active !== false)} reload={res.reload} />;
+}
+
+function SpeedsForm({ initial, reload }: { initial: Level[]; reload: () => Promise<void> | void }) {
+  const { can } = useSession();
+  const [items, setItems] = useState<Level[]>(initial);
+  const { busy, run } = useAction();
+  const m = can('setup.manage');
+  const set = (i: number, patch: Partial<Level>) => { const next = [...items]; next[i] = { ...items[i]!, ...patch }; setItems(next); };
+  const save = async () => {
+    const r = await run('save', () => put<{ items: Level[] }>('/carrier/service-levels', {
+      items: items.map((l, i) => ({
+        code: l.code, name: l.name, ...(l.name_fr ? { name_fr: l.name_fr } : {}), eta_min_minutes: l.eta_min_minutes, eta_max_minutes: l.eta_max_minutes,
+        cutoff_time: l.cutoff_time ? String(l.cutoff_time).slice(0, 5) : null, operating_days: l.operating_days,
+        opens_at: String(l.opens_at).slice(0, 5), closes_at: String(l.closes_at).slice(0, 5), sort: i, is_active: true,
+      })),
+    }), 'Speeds saved');
+    if (r) void reload();
+  };
+  const add = () => {
+    const used = new Set(items.map((l) => l.code));
+    const preset = !used.has('express') ? { code: 'express', name: 'Express', eta_min_minutes: 60, eta_max_minutes: 180, cutoff_time: '16:00' }
+      : !used.has('economy') ? { code: 'economy', name: 'Economy', eta_min_minutes: 1440, eta_max_minutes: 2880, cutoff_time: null }
+      : { code: `speed-${items.length + 1}`, name: 'New speed', eta_min_minutes: 120, eta_max_minutes: 1440, cutoff_time: null };
+    setItems([...items, { ...preset, operating_days: [1, 2, 3, 4, 5, 6], opens_at: '08:00', closes_at: '19:00' }]);
+  };
+  return (
+    <div className="space-y-4 max-w-3xl">
+      <p className="text-sm text-mute">Buyers see each speed as a promise, worked out from your hours: “Today by 15:00”, “Tomorrow by 12:00”, “By Thursday”. Give a route a price per speed in Tariffs.</p>
+      {items.map((l, i) => (
+        <Card key={i} className="space-y-4">
+          <div className="grid sm:grid-cols-[1fr_1fr_auto] gap-3 items-end">
+            <Field label="Name"><Input value={l.name} disabled={!m} onChange={(e) => set(i, { name: e.target.value })} /></Field>
+            <Field label="Name in French (optional)"><Input value={l.name_fr ?? ''} disabled={!m} onChange={(e) => set(i, { name_fr: e.target.value })} /></Field>
+            <Badge tone="lime">{durationLabel(l.eta_min_minutes, l.eta_max_minutes)}</Badge>
+          </div>
+          <div className="grid sm:grid-cols-2 gap-3">
+            <Field label="Fastest"><DurationInput minutes={l.eta_min_minutes} disabled={!m} onChange={(v) => set(i, { eta_min_minutes: v })} /></Field>
+            <Field label="Slowest"><DurationInput minutes={l.eta_max_minutes} disabled={!m} onChange={(v) => set(i, { eta_max_minutes: v })} /></Field>
+          </div>
+          <div className="grid grid-cols-3 gap-3">
+            <Field label="Opens"><Input type="time" disabled={!m} value={String(l.opens_at).slice(0, 5)} onChange={(e) => set(i, { opens_at: e.target.value })} /></Field>
+            <Field label="Closes"><Input type="time" disabled={!m} value={String(l.closes_at).slice(0, 5)} onChange={(e) => set(i, { closes_at: e.target.value })} /></Field>
+            <Field label="Last order" hint="Later orders start next opening"><Input type="time" disabled={!m} value={l.cutoff_time ? String(l.cutoff_time).slice(0, 5) : ''} onChange={(e) => set(i, { cutoff_time: e.target.value || null })} /></Field>
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {DAYS.map((d, k) => {
+              const on = l.operating_days.includes(k + 1);
+              return (
+                <button key={d} type="button" disabled={!m} onClick={() => set(i, { operating_days: on ? l.operating_days.filter((x) => x !== k + 1) : [...l.operating_days, k + 1].sort() })}
+                  className={`text-xs font-semibold px-3 py-1.5 rounded-full border ${on ? 'border-lime text-ink bg-p2' : 'border-line text-mute'}`}>{d}</button>
+              );
+            })}
+            <span className="flex-1" />
+            {m && items.length > 1 && <Button size="sm" variant="ghost" onClick={() => setItems(items.filter((_, k) => k !== i))}>Remove</Button>}
+          </div>
+        </Card>
+      ))}
+      {m && (
+        <div className="flex gap-2">
+          {items.length < 8 && <Button variant="ghost" onClick={add}><Plus className="w-4 h-4" />Add a speed</Button>}
+          <Button busy={busy === 'save'} disabled={items.some((l) => !l.name.trim() || l.eta_max_minutes < l.eta_min_minutes || !l.operating_days.length)} onClick={save}>Save speeds</Button>
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -222,8 +372,8 @@ export default function SetupPage() {
     <div>
       <PageHeader title="Coverage & tariffs" subtitle="Where you deliver, what it costs, and how you work." />
       <PageTip id="setup" title="Buyers only see you where a published tariff covers the route" href="/guide">Add a hub and your zones, then publish a rate card (or import your tariff as CSV). Drafts are never shown to buyers.</PageTip>
-      <Tabs value={tab} onChange={setTab} tabs={[{ id: 'tariffs', label: 'Tariffs' }, { id: 'hubs', label: 'Hubs' }, { id: 'coverage', label: 'Zones' }, { id: 'policies', label: 'Policies' }]} />
-      {tab === 'tariffs' && <Tariffs />}{tab === 'hubs' && <Hubs />}{tab === 'coverage' && <Coverage />}{tab === 'policies' && <Policies />}
+      <Tabs value={tab} onChange={setTab} tabs={[{ id: 'tariffs', label: 'Tariffs' }, { id: 'speeds', label: 'Speeds' }, { id: 'hubs', label: 'Hubs' }, { id: 'coverage', label: 'Zones' }, { id: 'policies', label: 'Policies' }]} />
+      {tab === 'tariffs' && <Tariffs />}{tab === 'speeds' && <Speeds />}{tab === 'hubs' && <Hubs />}{tab === 'coverage' && <Coverage />}{tab === 'policies' && <Policies />}
     </div>
   );
 }
