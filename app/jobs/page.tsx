@@ -7,6 +7,7 @@ import { when, xaf } from '@/lib/format';
 import { Card, Empty, ErrorNote, Input, PageHeader, Spinner, StageBadge, Table, Tabs } from '@/components/ui';
 import { PageTip } from '@/components/Guide';
 import JobDrawer from '@/components/JobDrawer';
+import { ProductThumb } from '@/components/ProductPhotos';
 
 type Tab = 'offers' | 'open' | 'done' | 'test';
 
@@ -38,7 +39,7 @@ export default function JobsPage() {
           <Table head={['Reference', 'Route', 'Buyer', 'Your fee', 'Collect', 'Stage', 'Updated']}>
             {rows.map((j: any) => (
               <tr key={j.id} onClick={() => setOpen(j.id)} className="cursor-pointer hover:bg-p2/60">
-                <td className="py-3 pr-4 font-bold whitespace-nowrap">{j.reference}</td>
+                <td className="py-3 pr-4"><div className="flex items-center gap-3"><ProductThumb urls={j.image_urls} /><span className="font-bold whitespace-nowrap">{j.reference}</span></div></td>
                 <td className="py-3 pr-4">{j.from_location} → {j.to_location}</td>
                 <td className="py-3 pr-4 whitespace-nowrap">{j.contact_name ?? '—'}</td>
                 <td className="py-3 pr-4 whitespace-nowrap">{xaf(j.quoted_total_cents)}</td>

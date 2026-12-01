@@ -9,6 +9,7 @@ import { get, post } from '@/lib/api';
 import { useSession } from '@/lib/session';
 import { NEXT_STAGES, STAGES, when, xaf } from '@/lib/format';
 import { Button, ErrorNote, Field, Input, Modal, Select, Spinner, StageBadge, useAction } from './ui';
+import { ProductPhotos } from './ProductPhotos';
 
 type Detail = { job: any; events: any[]; offers: any[]; rider: any; proofs: any[] };
 const FAIL_REASONS = [['no_answer', 'Buyer not answering'], ['address_not_found', 'Address not found'], ['refused', 'Refused the parcel'], ['no_cash', 'Buyer had no cash'], ['reschedule', 'Asked for another day'], ['unsafe', 'Unsafe to deliver'], ['other', 'Other']];
@@ -53,6 +54,8 @@ export default function JobDrawer({ id, onClose, onChanged }: { id: string | nul
             {j.env === 'test' && <span className="mambanda-badge">Sandbox</span>}
             <span className="text-sm text-mute">Updated {when(j.updated_at)}</span>
           </div>
+
+          <ProductPhotos urls={j.image_urls} />
 
           <div className="grid sm:grid-cols-2 gap-4">
             <div className="rounded-2xl bg-p2 border border-line p-4 space-y-2 text-sm">
