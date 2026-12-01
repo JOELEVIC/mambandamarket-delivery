@@ -10,6 +10,7 @@ import Link from 'next/link';
 import { Lightbulb, X } from 'lucide-react';
 import { useSession } from '@/lib/session';
 import { Button, Modal } from './ui';
+import GuideArt from './GuideArt';
 
 function seen(key: string): boolean {
   try { return window.localStorage.getItem(key) === '1'; } catch { return true; }
@@ -89,6 +90,7 @@ export function WelcomeTour() {
   if (!s) return null;
   return (
     <Modal open onClose={close} title={step === 0 ? `Welcome to your portal, ${me.active_carrier.name}` : s.title}>
+      <GuideArt id={s.id} label={s.title} className="mb-4" />
       {step === 0 && <p className="text-sm text-mute mb-4">A one-minute tour of what you can do here. You can reopen it any time from Guide in the menu.</p>}
       {step === 0 && <h3 className="font-extrabold mb-2">{s.title}</h3>}
       <ul className="space-y-2 text-sm list-disc pl-5">{s.points.map((p) => <li key={p}>{p}</li>)}</ul>
@@ -115,6 +117,8 @@ export function PageTip({ id, title, children, href, cta }: { id: string; title:
   return (
     <div className="mb-6 rounded-2xl border border-lime/30 bg-lime/5 p-4 flex gap-3">
       <Lightbulb className="w-5 h-5 text-lime shrink-0 mt-0.5" />
+      {/* The lesson's picture beside the words, where there is room for it. */}
+      <div className="hidden sm:block w-40 shrink-0"><GuideArt id={id} label={title} /></div>
       <div className="flex-1 text-sm">
         <p className="font-bold mb-1">{title}</p>
         <div className="text-mute">{children}</div>
