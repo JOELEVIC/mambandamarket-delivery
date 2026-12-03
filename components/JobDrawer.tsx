@@ -10,6 +10,7 @@ import { useSession } from '@/lib/session';
 import { NEXT_STAGES, STAGES, when, xaf } from '@/lib/format';
 import { Button, ErrorNote, Field, Input, Modal, Select, Spinner, StageBadge, useAction } from './ui';
 import { ProductPhotos } from './ProductPhotos';
+import { CashSummary, PickupCode } from './JobCash';
 
 type Detail = { job: any; events: any[]; offers: any[]; rider: any; proofs: any[] };
 const FAIL_REASONS = [['no_answer', 'Buyer not answering'], ['address_not_found', 'Address not found'], ['refused', 'Refused the parcel'], ['no_cash', 'Buyer had no cash'], ['reschedule', 'Asked for another day'], ['unsafe', 'Unsafe to deliver'], ['other', 'Other']];
@@ -60,30 +61,39 @@ export default function JobDrawer({ id, onClose, onChanged }: { id: string | nul
           <div className="grid sm:grid-cols-2 gap-4">
             <div className="rounded-2xl bg-p2 border border-line p-4 space-y-2 text-sm">
               <p className="text-xs uppercase tracking-wider text-mute font-semibold">Pickup</p>
-              <p className="flex gap-2"><MapPin className="w-4 h-4 text-lime shrink-0" />{j.from_location}{j.pickup_address ? ` — ${j.pickup_address}` : ''}</p>
+              <p className="flex gap-2"><MapPin className="w-4 h-4 text-accent shrink-0" />{j.from_location}{j.pickup_address ? ` — ${j.pickup_address}` : ''}</p>
               {j.pickup_contact_name && <p className="flex gap-2"><User className="w-4 h-4 text-mute" />{j.pickup_contact_name}</p>}
               {j.pickup_phone && <p className="flex gap-2"><Phone className="w-4 h-4 text-mute" />{j.pickup_phone}</p>}
             </div>
             <div className="rounded-2xl bg-p2 border border-line p-4 space-y-2 text-sm">
               <p className="text-xs uppercase tracking-wider text-mute font-semibold">Delivery</p>
-              <p className="flex gap-2"><MapPin className="w-4 h-4 text-lime shrink-0" />{j.to_location}{j.delivery_address ? ` — ${j.delivery_address}` : ''}</p>
+              <p className="flex gap-2"><MapPin className="w-4 h-4 text-accent shrink-0" />{j.to_location}{j.delivery_address ? ` — ${j.delivery_address}` : ''}</p>
               <p className="flex gap-2"><User className="w-4 h-4 text-mute" />{j.contact_name ?? '—'}</p>
               <p className="flex gap-2"><Phone className="w-4 h-4 text-mute" />{j.contact_phone ?? '—'}</p>
-              {j.details_hidden && <p className="text-xs text-amber-300">Full buyer details appear once you accept the job.</p>}
+              {j.details_hidden && <p className="text-xs text-warn">Full buyer details appear once you accept the job.</p>}
             </div>
           </div>
 
-          <div className="grid grid-cols-3 gap-3 text-center">
-            <div className="rounded-2xl bg-p2 border border-line p-3"><p className="text-xs text-mute">Your fee</p><p className="font-extrabold">{xaf(j.quoted_total_cents)}</p></div>
-            <div className="rounded-2xl bg-p2 border border-line p-3"><p className="text-xs text-mute">Collect at door</p><p className="font-extrabold text-lime">{xaf(j.amount_to_collect_cents)}</p></div>
-            <div className="rounded-2xl bg-p2 border border-line p-3"><p className="text-xs text-mute">Attempts</p><p className="font-extrabold">{j.failed_attempts ?? 0}</p></div>
+          <div className="grid sm:grid-cols-2 gap-3">
+            <CashSummary job={j} />
+            {j.pickup_code ? <PickupCode job={j} /> : (
+              <div className="rounded-2xl bg-p2 border border-line p-4 text-sm text-mute">
+                {j.details_hidden ? 'The pickup code appears once you accept the job.' : 'No pickup code on this job (booked before pickup codes, or no pickup).'}
+              </div>
+            )}
           </div>
-          {j.note && <p className="text-sm text-mute border-l-2 border-lime pl-3">{j.note}</p>}
+          <div className="flex flex-wrap gap-x-6 gap-y-1 text-sm">
+            <p><span className="text-mute">Your fee</span> <b className="tabular">{xaf(j.quoted_total_cents)}</b></p>
+            <p><span className="text-mute">Failed attempts</span> <b className="tabular">{j.failed_attempts ?? 0}</b></p>
+            {j.carrier_quote?.promise_label && <p><span className="text-mute">Promise</span> <b>{j.carrier_quote.promise_label}</b></p>}
+            {j.carrier_quote?.service_name && <p><span className="text-mute">Speed</span> <b>{j.carrier_quote.service_name}</b></p>}
+          </div>
+          {j.note && <p className="text-sm text-mute border-l-2 border-accent pl-3">{j.note}</p>}
 
           {/* Actions */}
           {can('jobs.manage') && openOffer && (
             <div className="flex flex-wrap gap-2 items-center">
-              <p className="text-sm text-amber-300 mr-auto">Offer expires {when(openOffer.expires_at).replace(' ago', '')}</p>
+              <p className="text-sm text-warn mr-auto">Offer expires {when(openOffer.expires_at).replace(' ago', '')}</p>
               <Button busy={busy === 'accept'} onClick={() => act('accept', () => post(`/carrier/jobs/${openOffer.id}/accept`), 'Job accepted')}>Accept job</Button>
               <Button variant="ghost" busy={busy === 'decline'} onClick={() => act('decline', () => post(`/carrier/jobs/${openOffer.id}/decline`, {}), 'Declined — back to Mambanda')}>Decline</Button>
             </div>
@@ -112,13 +122,14 @@ export default function JobDrawer({ id, onClose, onChanged }: { id: string | nul
           )}
 
           {mode === 'deliver' && (
-            <form className="rounded-2xl border border-lime/40 p-4 space-y-3" onSubmit={(e) => { e.preventDefault(); void act('deliver', () => post(`/carrier/jobs/${id}/deliver`, { code }), 'Delivered'); }}>
+            <form className="rounded-2xl border border-accent/40 p-4 space-y-3" onSubmit={(e) => { e.preventDefault(); void act('deliver', () => post(`/carrier/jobs/${id}/deliver`, { code }), 'Delivered'); }}>
+              {j.amount_to_collect_cents > 0 && <p className="text-sm font-semibold">Take {xaf(j.amount_to_collect_cents)} from the buyer first.</p>}
               <Field label="Buyer's 6-digit code" hint="The buyer reads it from their Mambanda app. 5 wrong tries lock it."><Input inputMode="numeric" pattern="\d{6}" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} required /></Field>
               <Button type="submit" busy={busy === 'deliver'}>Confirm delivery</Button>
             </form>
           )}
           {mode === 'fail' && (
-            <form className="rounded-2xl border border-rose-400/40 p-4 space-y-3" onSubmit={(e) => { e.preventDefault(); void act('fail', () => post(`/carrier/jobs/${id}/fail`, { reason: failReason }), 'Attempt recorded'); }}>
+            <form className="rounded-2xl border border-bad/40 p-4 space-y-3" onSubmit={(e) => { e.preventDefault(); void act('fail', () => post(`/carrier/jobs/${id}/fail`, { reason: failReason }), 'Attempt recorded'); }}>
               <Field label="What happened?"><Select value={failReason} onChange={(e) => setFailReason(e.target.value)}>{FAIL_REASONS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</Select></Field>
               <Button type="submit" variant="danger" busy={busy === 'fail'}>Record failed attempt</Button>
             </form>

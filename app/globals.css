@@ -1,16 +1,45 @@
 @import "tailwindcss";
 
-/* Mambanda Market — night panels, lime accent. One set of tokens; components
-   read these through the Tailwind theme below, never as repeated hex. */
+/* Mambanda Market — two tones: night (or paper) panels and one lime accent.
+   One set of tokens per theme; components read them through the Tailwind
+   theme below, never as repeated hex.
+   Theme: <html data-theme="light|dark">, set before paint by the script in
+   layout.tsx; with no choice saved it follows the device. */
 :root {
+  color-scheme: dark;
   --bg: #07080f;
   --p1: #11131e;
   --p2: #1a1d2b;
   --line: #252839;
-  --lime: #c9ee0a;
+  --lime: #c9ee0a;      /* fills: buttons, active nav, dots */
+  --accent: #c9ee0a;    /* lime used as text or a thin line */
   --on-lime: #0a0b10;
   --ink: #f4f6ef;
   --mute: #8b90a3;
+  --ok: #6ee7b7;
+  --warn: #fcd34d;
+  --bad: #fda4af;
+  --info: #7dd3fc;
+  --shadow: 0 12px 30px rgba(0, 0, 0, 0.4);
+  --overlay: rgba(3, 4, 8, 0.72);
+}
+:root[data-theme='light'] {
+  color-scheme: light;
+  --bg: #f4f5ef;
+  --p1: #ffffff;
+  --p2: #eef0e7;
+  --line: #dde1d3;
+  --lime: #c9ee0a;
+  --accent: #4f6500;
+  --on-lime: #0a0b10;
+  --ink: #12141c;
+  --mute: #5d6375;
+  --ok: #0f7a4a;
+  --warn: #9a5800;
+  --bad: #c0283f;
+  --info: #0b67a3;
+  --shadow: 0 10px 28px rgba(20, 24, 12, 0.10);
+  --overlay: rgba(18, 20, 28, 0.45);
 }
 
 @theme inline {
@@ -19,9 +48,14 @@
   --color-p2: var(--p2);
   --color-line: var(--line);
   --color-lime: var(--lime);
+  --color-accent: var(--accent);
   --color-on-lime: var(--on-lime);
   --color-ink: var(--ink);
   --color-mute: var(--mute);
+  --color-ok: var(--ok);
+  --color-warn: var(--warn);
+  --color-bad: var(--bad);
+  --color-info: var(--info);
   --font-sans: var(--font-poppins), system-ui, -apple-system, sans-serif;
 }
 
@@ -32,20 +66,34 @@
     -webkit-font-smoothing: antialiased;
   }
   ::selection { background: var(--lime); color: var(--on-lime); }
+  /* Numbers line up in tables and money columns. */
+  .tabular { font-variant-numeric: tabular-nums; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 }
+
+/* Loading placeholders: same shape as what is coming, no layout jump. */
+.skeleton {
+  background: linear-gradient(90deg, var(--p2) 0%, var(--line) 50%, var(--p2) 100%);
+  background-size: 200% 100%;
+  animation: skeleton 1.4s ease-in-out infinite;
+  border-radius: 8px;
+}
+@keyframes skeleton { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } }
 
 .mambanda-card {
   background-color: var(--p1);
   border: 1px solid var(--line);
   border-radius: 20px;
-  padding: 24px;
+  padding: 16px;
 }
+@media (min-width: 640px) { .mambanda-card { padding: 24px; } }
 /* Only cards that open something lift on hover; tables and forms stay put. */
 .mambanda-card-hover { transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1); cursor: pointer; }
 .mambanda-card-hover:hover {
-  border-color: var(--lime);
+  border-color: var(--accent);
   transform: translateY(-2px);
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(201, 238, 10, 0.15);
+  box-shadow: var(--shadow), 0 0 0 1px color-mix(in srgb, var(--accent) 20%, transparent);
 }
 
 .mambanda-btn, .mambanda-btn-ghost, .mambanda-btn-danger {
@@ -59,16 +107,16 @@
   white-space: nowrap;
 }
 .mambanda-btn { background-color: var(--lime); color: var(--on-lime); }
-.mambanda-btn:hover { transform: translateY(-1px); box-shadow: 0 10px 25px rgba(201, 238, 10, 0.25); }
+.mambanda-btn:hover { transform: translateY(-1px); box-shadow: 0 10px 25px color-mix(in srgb, var(--lime) 30%, transparent); }
 .mambanda-btn-ghost { background-color: var(--p2); color: var(--ink); border: 1px solid var(--line); }
-.mambanda-btn-ghost:hover { border-color: var(--lime); color: var(--lime); }
-.mambanda-btn-danger { background-color: rgba(244, 63, 94, 0.12); color: #fda4af; border: 1px solid rgba(244, 63, 94, 0.35); }
-.mambanda-btn-danger:hover { background-color: rgba(244, 63, 94, 0.2); }
+.mambanda-btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+.mambanda-btn-danger { background-color: color-mix(in srgb, var(--bad) 12%, transparent); color: var(--bad); border: 1px solid color-mix(in srgb, var(--bad) 35%, transparent); }
+.mambanda-btn-danger:hover { background-color: color-mix(in srgb, var(--bad) 20%, transparent); }
 
 .mambanda-badge {
   background-color: var(--p2);
   border: 1px solid var(--line);
-  color: var(--lime);
+  color: var(--accent);
   font-size: 11px;
   font-weight: 700;
   text-transform: uppercase;

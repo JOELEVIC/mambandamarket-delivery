@@ -75,7 +75,7 @@ export default function TeamPage() {
           <ul className="divide-y divide-line text-sm">{pending.map((i) => (
             <li key={i.id} className="py-2 flex flex-wrap gap-2 justify-between"><span>{i.name ?? i.email ?? i.phone} · {ROLE_LABEL[i.role]}</span>
               <span className="text-mute">expires {day(i.expires_at)}</span>
-              {manage && <button className="text-rose-300 text-xs" onClick={() => run('rev', () => del(`/carrier/invites/${i.id}`), 'Revoked').then(() => invites.reload())}>Revoke</button>}</li>
+              {manage && <button className="text-bad text-xs" onClick={() => run('rev', () => del(`/carrier/invites/${i.id}`), 'Revoked').then(() => invites.reload())}>Revoke</button>}</li>
           ))}</ul>
         </Card>
       )}

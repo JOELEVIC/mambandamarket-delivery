@@ -88,7 +88,7 @@ export default function Authorize() {
       {client && email && (
         <div className="space-y-5 mt-4">
           <p className="text-sm text-mute">Signed in as <b className="text-ink">{email}</b>. It will be able to:</p>
-          <ul className="space-y-2">{shown.map((s: string) => <li key={s} className="flex gap-2 text-sm"><ShieldCheck className="w-4 h-4 text-lime shrink-0 mt-0.5" />{SCOPE_TEXT[s] ?? s}</li>)}</ul>
+          <ul className="space-y-2">{shown.map((s: string) => <li key={s} className="flex gap-2 text-sm"><ShieldCheck className="w-4 h-4 text-accent shrink-0 mt-0.5" />{SCOPE_TEXT[s] ?? s}</li>)}</ul>
           <p className="text-xs text-mute">It cannot see your purchases, messages or anything outside {client.carrier.name}. You can withdraw access by asking your company to disable the app.</p>
           <div className="flex gap-2"><Button busy={busy} className="flex-1" onClick={() => respond(true)}>Allow</Button><Button variant="ghost" onClick={() => respond(false)}>Cancel</Button></div>
         </div>

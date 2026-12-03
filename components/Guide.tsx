@@ -115,14 +115,14 @@ export function PageTip({ id, title, children, href, cta }: { id: string; title:
   // Pages render after sign-in, in the browser only (see WelcomeTour).
   if (dismissed || !key || seen(key)) return null;
   return (
-    <div className="mb-6 rounded-2xl border border-lime/30 bg-lime/5 p-4 flex gap-3">
-      <Lightbulb className="w-5 h-5 text-lime shrink-0 mt-0.5" />
+    <div className="mb-6 rounded-2xl border border-accent/30 bg-accent/5 p-4 flex gap-3">
+      <Lightbulb className="w-5 h-5 text-accent shrink-0 mt-0.5" />
       {/* The lesson's picture beside the words, where there is room for it. */}
       <div className="hidden sm:block w-40 shrink-0"><GuideArt id={id} label={title} /></div>
       <div className="flex-1 text-sm">
         <p className="font-bold mb-1">{title}</p>
         <div className="text-mute">{children}</div>
-        {href && <Link href={href} className="inline-block mt-2 font-semibold text-lime hover:underline">{cta ?? 'Read the guide'}</Link>}
+        {href && <Link href={href} className="inline-block mt-2 font-semibold text-accent hover:underline">{cta ?? 'Read the guide'}</Link>}
       </div>
       <button aria-label="Dismiss tip" onClick={() => { markSeen(key); setDismissed(true); }} className="p-1 h-fit rounded-lg text-mute hover:text-ink"><X className="w-4 h-4" /></button>
     </div>

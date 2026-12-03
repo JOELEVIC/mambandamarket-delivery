@@ -11,9 +11,9 @@ export default function InviteResult({ res, onDone }: { res: InviteRes; onDone: 
   return (
     <div className="space-y-4">
       <p className="text-sm text-mute">Send this to {res.invite.name ?? 'them'}. The code works once, for 7 days.</p>
-      <div className="rounded-2xl bg-p2 border border-lime/40 p-5 text-center">
+      <div className="rounded-2xl bg-p2 border border-accent/40 p-5 text-center">
         <p className="text-xs uppercase tracking-wider text-mute">Invite code</p>
-        <p className="text-3xl font-extrabold tracking-[0.2em] text-lime mt-1 select-all">{res.code}</p>
+        <p className="text-3xl font-extrabold tracking-[0.2em] text-accent mt-1 select-all">{res.code}</p>
       </div>
       <div className="flex flex-wrap gap-2">
         <a href={res.whatsapp_url} target="_blank" rel="noreferrer" className="mambanda-btn text-sm px-5 py-2.5"><MessageCircle className="w-4 h-4" />Send on WhatsApp</a>

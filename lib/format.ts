@@ -54,3 +54,27 @@ export const ROLE_LABEL: Record<string, string> = {
   owner: 'Owner', manager: 'Manager', dispatcher: 'Dispatcher', finance: 'Finance',
   hub_agent: 'Hub agent', rider: 'Rider', viewer: 'Viewer',
 };
+
+/**
+ * The cash a rider takes at the door, and what it is made of (doc 20, 0100).
+ *   item      the product price, when the shop chose "Mambanda collects for me"
+ *             and the buyer pays at the door (item_payment = 'door');
+ *   delivery  the trip, when the buyer pays it (delivery_fee_payer = 'buyer');
+ *   fee       the cash-handling fee on the item, inside quoted_total_cents.
+ * `total` is the server's amount_to_collect_cents; the parts only explain it.
+ */
+export type JobCash = { total: number; item: number; delivery: number; fee: number; way: 'door' | 'direct' | null; buyerPaysDelivery: boolean };
+export type JobLike = Record<string, unknown>;
+export function jobCash(j: JobLike | null | undefined): JobCash {
+  const way = j?.item_payment === 'door' || j?.item_payment === 'direct' ? j.item_payment : null;
+  const item = Math.max(0, Number(j?.cod_amount_cents ?? 0));
+  const buyerPaysDelivery = j?.delivery_fee_payer !== 'vendor';
+  const quoted = Math.max(0, Number(j?.quoted_total_cents ?? 0));
+  const fee = buyerPaysDelivery && item > 0 ? Math.min(quoted, Math.max(0, Number(j?.cod_fee_cents ?? 0))) : 0;
+  const delivery = buyerPaysDelivery ? quoted - fee : 0;
+  const total = j?.amount_to_collect_cents != null ? Number(j.amount_to_collect_cents) : item + (buyerPaysDelivery ? quoted : 0);
+  return { total, item, delivery, fee, way, buyerPaysDelivery };
+}
+
+/** Stages before the rider has the parcel: the pickup code still matters. */
+export const BEFORE_PICKUP = new Set(['offered', 'carrier_accepted', 'assigned']);

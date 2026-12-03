@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { WelcomeTour } from './Guide';
 import ApplyForm from './ApplyForm';
+import ThemeToggle from './ThemeToggle';
 import { PUBLIC_PREFIXES, useSession } from '@/lib/session';
 import { ROLE_LABEL } from '@/lib/format';
 import { Button, Card, Spinner, Toaster } from './ui';
@@ -32,7 +33,7 @@ function Brand() {
     <div className="flex items-center gap-3">
       <div className="w-9 h-9 rounded-xl bg-lime text-on-lime flex items-center justify-center shadow-lg"><Truck className="w-5 h-5" /></div>
       <div className="leading-tight">
-        <span className="text-base font-extrabold tracking-tight">Mambanda<span className="text-lime">Delivery</span></span>
+        <span className="text-base font-extrabold tracking-tight">Mambanda<span className="text-accent">Delivery</span></span>
         <span className="block text-[10px] uppercase tracking-[0.2em] text-mute">Carrier portal</span>
       </div>
     </div>
@@ -68,12 +69,12 @@ function Sidebar() {
       {me && (
         <div className="p-3 border-t border-line space-y-2">
           <button onClick={() => setPicker((v) => !v)} disabled={me.memberships.length < 2}
-            className="w-full text-left flex items-center gap-3 p-3 rounded-xl bg-p2 border border-line hover:border-lime/50 disabled:hover:border-line">
+            className="w-full text-left flex items-center gap-3 p-3 rounded-xl bg-p2 border border-line hover:border-accent/50 disabled:hover:border-line">
             {(() => {
               const logo = me.memberships.find((x) => x.carrier_id === me.active_carrier.carrier_id)?.logo_url;
               // eslint-disable-next-line @next/next/no-img-element -- company logo from storage
               return logo ? <img src={logo} alt="" className="w-9 h-9 rounded-lg object-cover border border-line" />
-                : <div className="w-9 h-9 rounded-lg bg-p1 border border-line flex items-center justify-center font-extrabold text-lime">{me.active_carrier.name.slice(0, 1)}</div>;
+                : <div className="w-9 h-9 rounded-lg bg-p1 border border-line flex items-center justify-center font-extrabold text-accent">{me.active_carrier.name.slice(0, 1)}</div>;
             })()}
             <div className="min-w-0 flex-1">
               <p className="text-sm font-bold truncate">{me.active_carrier.name}</p>
@@ -86,9 +87,12 @@ function Sidebar() {
               className="w-full text-left text-sm px-3 py-2 rounded-lg text-mute hover:text-ink hover:bg-p2">{m.name} <span className="text-xs">· {ROLE_LABEL[m.role]}</span></button>
           ))}
           {me.active_carrier.status !== 'active' && (
-            <p className="text-xs text-amber-300 px-1">Status: {me.active_carrier.status}. {me.active_carrier.status === 'pending' ? 'Mambanda is verifying your company; you can keep setting up.' : me.active_carrier.status === 'applied' ? 'Finish the checklist and submit it to go live.' : me.active_carrier.status === 'rejected' ? 'Mambanda asked for changes — see Get verified.' : ''}</p>
+            <p className="text-xs text-warn px-1">Status: {me.active_carrier.status}. {me.active_carrier.status === 'pending' ? 'Mambanda is verifying your company; you can keep setting up.' : me.active_carrier.status === 'applied' ? 'Finish the checklist and submit it to go live.' : me.active_carrier.status === 'rejected' ? 'Mambanda asked for changes — see Get verified.' : ''}</p>
           )}
-          <button onClick={signOut} className="w-full flex items-center gap-2 text-sm text-mute hover:text-ink px-3 py-2 rounded-lg"><LogOut className="w-4 h-4" />Sign out</button>
+          <div className="flex items-center gap-2">
+            <ThemeToggle className="flex-1" />
+            <button onClick={signOut} aria-label="Sign out" title="Sign out" className="p-2 text-mute hover:text-ink rounded-lg hover:bg-p2"><LogOut className="w-4 h-4" /></button>
+          </div>
         </div>
       )}
     </nav>
@@ -96,14 +100,14 @@ function Sidebar() {
 
   return (
     <>
-      <div className="lg:hidden flex items-center justify-between bg-p1 border-b border-line px-4 py-3 sticky top-0 z-40">
+      <div className="lg:hidden flex items-center justify-between bg-p1/95 backdrop-blur border-b border-line px-4 py-3 pt-[max(0.75rem,env(safe-area-inset-top))] sticky top-0 z-40">
         <Brand />
         <button aria-label="Open menu" onClick={() => setOpen(true)} className="p-2 rounded-lg bg-p2 border border-line text-mute"><Menu className="w-5 h-5" /></button>
       </div>
       {open && (
         <div className="lg:hidden fixed inset-0 z-50">
-          <div className="absolute inset-0 bg-black/70" onClick={() => setOpen(false)} />
-          <div className="absolute inset-y-0 left-0 w-72 bg-p1 border-r border-line">
+          <div className="absolute inset-0 bg-[var(--overlay)]" onClick={() => setOpen(false)} />
+          <div className="absolute inset-y-0 left-0 w-72 max-w-[85vw] bg-p1 border-r border-line pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
             <button aria-label="Close menu" onClick={() => setOpen(false)} className="absolute top-5 right-4 p-2 text-mute"><X className="w-5 h-5" /></button>
             {nav}
           </div>
@@ -156,7 +160,7 @@ function Gate({ children }: { children: React.ReactNode }) {
       </Card>
     );
   }
-  return <>{error && <p className="text-sm text-rose-300 mb-4">{error}</p>}<WelcomeTour />{children}</>;
+  return <>{error && <p className="text-sm text-bad mb-4">{error}</p>}<WelcomeTour />{children}</>;
 }
 
 export default function Shell({ children }: { children: React.ReactNode }) {
@@ -167,8 +171,8 @@ export default function Shell({ children }: { children: React.ReactNode }) {
     <>
       <Sidebar />
       <div className="flex-1 flex flex-col min-w-0 lg:pl-64">
-        <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 py-8"><Gate>{children}</Gate></main>
-        <footer className="border-t border-line text-xs text-mute py-4 px-6">Mambanda Delivery · carrier portal</footer>
+        <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 py-6 sm:py-8"><Gate>{children}</Gate></main>
+        <footer className="border-t border-line text-xs text-mute py-4 px-6 pb-[max(1rem,env(safe-area-inset-bottom))]">Mambanda Delivery · carrier portal</footer>
       </div>
       <Toaster />
     </>

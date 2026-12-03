@@ -30,7 +30,7 @@ export default function EmbedCarrier({ screen, params }: { screen: string; param
             <ul className="divide-y divide-line">{inbox.data.items.map((o) => (
               <li key={o.id}><button className="w-full text-left py-3 flex gap-3 items-center" onClick={() => setOpen(o.shipping_request_id)}>
                 <div className="flex-1"><p className="font-bold text-sm">{o.job?.reference} · {o.job?.to_location}</p><p className="text-xs text-mute">expires {when(o.expires_at).replace(' ago', '')}</p></div>
-                <StageBadge stage={o.job?.stage ?? 'offered'} /><span className="font-extrabold text-lime text-sm">{xaf(o.job?.quoted_total_cents)}</span>
+                <StageBadge stage={o.job?.stage ?? 'offered'} /><span className="font-extrabold text-accent text-sm">{xaf(o.job?.quoted_total_cents)}</span>
               </button></li>
             ))}</ul>
           )}

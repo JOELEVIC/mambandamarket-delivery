@@ -53,7 +53,7 @@ export default function LoginPage() {
       </form>
       <div className="flex justify-between text-sm mt-5">
         <button className="text-mute hover:text-ink" onClick={reset}>Forgot password</button>
-        <Link href="/invite" className="text-lime font-semibold">I have an invite code</Link>
+        <Link href="/invite" className="text-accent font-semibold">I have an invite code</Link>
       </div>
     </AuthFrame>
   );

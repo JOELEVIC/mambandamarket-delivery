@@ -48,7 +48,7 @@ export default function PlacePicker({
   if (value) {
     return (
       <div className={`${inputCls} flex items-center gap-2`} title={value.path ?? value.name}>
-        <MapPin className="w-4 h-4 text-lime shrink-0" />
+        <MapPin className="w-4 h-4 text-accent shrink-0" />
         <span className="flex-1 min-w-0 truncate">{value.name}{value.path && value.path !== value.name && <span className="text-mute"> · {value.path.split(' · ').slice(1, 3).join(' · ')}</span>}</span>
         {!disabled && <button type="button" aria-label="Change place" onClick={() => onChange(null)} className="text-mute hover:text-ink"><X className="w-4 h-4" /></button>}
       </div>

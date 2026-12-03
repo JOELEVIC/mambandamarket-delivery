@@ -94,7 +94,7 @@ export default function InvitePage() {
           <div className="rounded-2xl bg-p2 border border-line p-4">
             <p className="text-sm text-mute">You are invited to</p>
             <p className="text-lg font-extrabold">{preview.carrier.name}</p>
-            <p className="text-sm">as <b className="text-lime">{ROLE_LABEL[preview.role] ?? preview.role}</b>{preview.name ? ` · ${preview.name}` : ''}</p>
+            <p className="text-sm">as <b className="text-accent">{ROLE_LABEL[preview.role] ?? preview.role}</b>{preview.name ? ` · ${preview.name}` : ''}</p>
           </div>
           {signedIn ? (
             <p className="text-sm text-mute">You are signed in as <b className="text-ink">{signedIn}</b>. The invite will be added to this account.</p>
@@ -109,7 +109,7 @@ export default function InvitePage() {
             </>
           )}
           <ErrorNote error={error} />
-          {error?.includes('already uses this address') && <Link href={`/login?next=${encodeURIComponent(`/invite?code=${code}`)}`} className="text-sm text-lime font-semibold block">Sign in, then come back here</Link>}
+          {error?.includes('already uses this address') && <Link href={`/login?next=${encodeURIComponent(`/invite?code=${code}`)}`} className="text-sm text-accent font-semibold block">Sign in, then come back here</Link>}
           <Button type="submit" busy={busy} className="w-full">Accept invite</Button>
         </form>
       )}

@@ -80,7 +80,7 @@ export default function FinancePage() {
         <Stat label="Cash with riders" value={s ? xaf((s.riders_cash ?? []).reduce((a: number, r: any) => a + Number(r.cash_on_hand_cents), 0)) : '—'} />
       </div>
       {s && s.cod_state !== 'ok' && (
-        <div className="mb-6 rounded-2xl border border-amber-400/30 bg-amber-400/10 text-amber-100 text-sm px-4 py-3">
+        <div className="mb-6 rounded-2xl border border-warn/30 bg-warn/10 text-warn text-sm px-4 py-3">
           {s.cod_state === 'due' && 'Cash collected more than 48 hours ago is due. Remit it to keep receiving cash-on-delivery jobs.'}
           {s.cod_state === 'blocked' && 'Cash older than 5 days: new cash-on-delivery jobs are paused until you remit.'}
           {s.cod_state === 'suspend' && 'Cash older than 10 days: your account will be suspended. Remit now and contact Mambanda.'}
@@ -99,7 +99,7 @@ export default function FinancePage() {
                   <td className="py-2.5 pr-4 text-mute whitespace-nowrap">{day(e.created_at)}</td>
                   <td className="py-2.5 pr-4">{ENTRY_LABEL[e.entry_type] ?? e.entry_type}{e.method ? <span className="text-xs text-mute"> · {METHOD[e.method]}</span> : null}</td>
                   <td className="py-2.5 pr-4">{e.shipping_requests?.reference ?? e.reference ?? '—'}</td>
-                  <td className={`py-2.5 pr-4 font-bold whitespace-nowrap ${e.amount_cents > 0 ? 'text-ink' : 'text-lime'}`}>{e.amount_cents > 0 ? '+' : '−'}{xaf(Math.abs(e.amount_cents))}</td>
+                  <td className={`py-2.5 pr-4 font-bold whitespace-nowrap ${e.amount_cents > 0 ? 'text-ink' : 'text-accent'}`}>{e.amount_cents > 0 ? '+' : '−'}{xaf(Math.abs(e.amount_cents))}</td>
                   <td className="py-2.5 pr-4">{e.settlement_id ? <Badge tone="mute">settled</Badge> : <Badge tone="amber">open</Badge>}</td>
                 </tr>
               ))}
@@ -120,7 +120,7 @@ export default function FinancePage() {
                   <td className="py-2.5 pr-4 font-bold">{xaf(r.amount_cents)}</td>
                   <td className="py-2.5 pr-4">{METHOD[r.method]}</td>
                   <td className="py-2.5 pr-4 text-mute">{r.reference ?? '—'}</td>
-                  <td className="py-2.5 pr-4"><Badge tone={r.status === 'confirmed' ? 'green' : r.status === 'rejected' ? 'red' : 'amber'}>{r.status}</Badge>{r.reject_reason && <p className="text-xs text-rose-300">{r.reject_reason}</p>}</td>
+                  <td className="py-2.5 pr-4"><Badge tone={r.status === 'confirmed' ? 'green' : r.status === 'rejected' ? 'red' : 'amber'}>{r.status}</Badge>{r.reject_reason && <p className="text-xs text-bad">{r.reject_reason}</p>}</td>
                   <td className="py-2.5 text-right">{r.kind === 'rider_handover' && r.status === 'declared' && can('cod.confirm') && (
                     <span className="space-x-1"><Button size="sm" busy={busy === `c${r.id}`} onClick={() => run(`c${r.id}`, () => post(`/carrier/remittances/${r.id}/review`, { decision: 'confirmed' }), 'Confirmed').then(() => rem.reload())}>Received</Button>
                       <Button size="sm" variant="danger" onClick={() => run(`r${r.id}`, () => post(`/carrier/remittances/${r.id}/review`, { decision: 'rejected', reason: 'Not received' }), 'Rejected').then(() => rem.reload())}>Not received</Button></span>
@@ -180,8 +180,8 @@ export default function FinancePage() {
         {momo?.txId && (
           <div className="space-y-3 text-sm">
             {momo.status === 'pending' && <><Spinner label="Waiting for the approval on the phone…" /><p className="text-mute">Dial *126# if the prompt did not appear. You can close this window; the payment still counts when it is approved.</p></>}
-            {momo.status === 'succeeded' && <p className="text-lime font-bold">Paid. {xaf(momo.amount)} is off your balance.</p>}
-            {momo.status === 'failed' && <p className="text-rose-300">Not paid: {momo.reason ?? 'the request was declined or timed out'}. Nothing was taken; try again.</p>}
+            {momo.status === 'succeeded' && <p className="text-accent font-bold">Paid. {xaf(momo.amount)} is off your balance.</p>}
+            {momo.status === 'failed' && <p className="text-bad">Not paid: {momo.reason ?? 'the request was declined or timed out'}. Nothing was taken; try again.</p>}
             <Button variant="ghost" className="w-full" onClick={() => setMomo(null)}>Close</Button>
           </div>
         )}
@@ -199,7 +199,7 @@ export default function FinancePage() {
                     <td className="py-2 pr-4 text-mute">{day(l.created_at)}</td><td className="py-2 pr-4">{ENTRY_LABEL[l.entry_type]}</td>
                     <td className="py-2 pr-4">{l.shipping_requests?.reference ?? '—'}</td><td className="py-2 pr-4 font-bold">{xaf(l.amount_cents)}</td>
                     <td className="py-2 text-right">{d ? <Badge tone={d.status === 'open' ? 'amber' : d.status === 'upheld' ? 'green' : 'red'}>dispute {d.status}</Badge>
-                      : ['issued', 'disputed'].includes(open.settlement.status) && can('finance.manage') && <button className="text-xs text-rose-300" onClick={() => setDispute({ entry: l, reason: '' })}>Dispute</button>}</td>
+                      : ['issued', 'disputed'].includes(open.settlement.status) && can('finance.manage') && <button className="text-xs text-bad" onClick={() => setDispute({ entry: l, reason: '' })}>Dispute</button>}</td>
                   </tr>
                 );
               })}

@@ -17,7 +17,7 @@ export function AuthFrame({ title, subtitle, children }: { title: string; subtit
       <div className="w-full max-w-md">
         <div className="flex items-center gap-3 mb-8 justify-center">
           <div className="w-11 h-11 rounded-2xl bg-lime text-on-lime flex items-center justify-center"><Truck className="w-6 h-6" /></div>
-          <span className="text-xl font-extrabold tracking-tight">Mambanda<span className="text-lime">Delivery</span></span>
+          <span className="text-xl font-extrabold tracking-tight">Mambanda<span className="text-accent">Delivery</span></span>
         </div>
         <div className="mambanda-card">
           <h1 className="text-xl font-extrabold">{title}</h1>

@@ -53,7 +53,7 @@ function DiscountForm({ store, onClose, onSaved }: { store: StoreRef; onClose: (
       <Field label="Note for your team (optional)"><Input value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} placeholder="Long-term client since 2025" /></Field>
       {valid && (
         <p className="text-sm rounded-xl bg-p2 border border-line p-3">
-          {store.shop_name} will see: <b className="text-lime">{f.kind === 'percent' ? `${v}%` : xaf(v)} off {what(f.applies_to)}</b>{f.ends ? ` until ${day(f.ends)}` : ''}. Prices are rounded down to 25 FCFA. A discount they already have from you is replaced.
+          {store.shop_name} will see: <b className="text-accent">{f.kind === 'percent' ? `${v}%` : xaf(v)} off {what(f.applies_to)}</b>{f.ends ? ` until ${day(f.ends)}` : ''}. Prices are rounded down to 25 FCFA. A discount they already have from you is replaced.
         </p>
       )}
       <div className="flex gap-2">
@@ -86,7 +86,7 @@ function Suggested({ onChange }: { onChange: () => void }) {
             </div>
             {s.why.length > 0 && <p className="text-xs text-mute">{s.why.join(' · ')}</p>}
             {s.discount
-              ? <p className="text-sm"><BadgePercent className="w-4 h-4 inline text-lime mr-1" />{amount(s.discount)} off {what(s.discount.applies_to)}{s.discount.ends_at ? ` until ${day(s.discount.ends_at)}` : ''}</p>
+              ? <p className="text-sm"><BadgePercent className="w-4 h-4 inline text-accent mr-1" />{amount(s.discount)} off {what(s.discount.applies_to)}{s.discount.ends_at ? ` until ${day(s.discount.ends_at)}` : ''}</p>
               : null}
             <div className="flex flex-wrap gap-2">
               {can('finance.manage') && <Button size="sm" variant={s.discount ? 'ghost' : 'primary'} onClick={() => setGive(s.store)}>{s.discount ? 'Change discount' : 'Give a discount'}</Button>}

@@ -20,8 +20,8 @@ export default function GuidePage() {
           <Card key={g.id} className="space-y-3">
             <GuideArt id={g.id} label={g.title} />
             <div className="flex items-center justify-between">
-              <h2 className="font-extrabold"><span className="text-lime mr-2">{i + 1}.</span>{g.title}</h2>
-              {g.href && <Link href={g.href} className="text-sm font-semibold text-lime hover:underline">Open</Link>}
+              <h2 className="font-extrabold"><span className="text-accent mr-2">{i + 1}.</span>{g.title}</h2>
+              {g.href && <Link href={g.href} className="text-sm font-semibold text-accent hover:underline">Open</Link>}
             </div>
             <ul className="space-y-2 text-sm list-disc pl-5 text-mute">{g.points.map((p) => <li key={p}>{p}</li>)}</ul>
           </Card>
@@ -35,7 +35,7 @@ export default function GuidePage() {
           <GuideArt id="help" label="A conversation with Mambanda support" />
           <h2 className="font-extrabold">Need help?</h2>
           <p className="text-sm text-mute">Write to Mambanda from Support. Disputes about a statement line are answered within 5 working days.</p>
-          <Link href="/support" className="text-sm font-semibold text-lime hover:underline">Open Support</Link>
+          <Link href="/support" className="text-sm font-semibold text-accent hover:underline">Open Support</Link>
         </Card>
       </div>
     </div>

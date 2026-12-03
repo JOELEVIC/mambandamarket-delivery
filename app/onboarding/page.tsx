@@ -78,14 +78,14 @@ export default function OnboardingPage() {
           <ul className="divide-y divide-line">
             {d.steps.map((s) => (
               <li key={s.key} className="py-3 flex items-start gap-3">
-                {s.done ? <CheckCircle2 className="w-5 h-5 text-lime shrink-0 mt-0.5" /> : <Circle className="w-5 h-5 text-mute shrink-0 mt-0.5" />}
+                {s.done ? <CheckCircle2 className="w-5 h-5 text-accent shrink-0 mt-0.5" /> : <Circle className="w-5 h-5 text-mute shrink-0 mt-0.5" />}
                 <div className="flex-1 min-w-0">
                   <p className="font-semibold">{s.title} {!s.required && <span className="text-xs text-mute font-normal">· optional</span>}</p>
                   {s.hint && <p className="text-sm text-mute">{s.hint}</p>}
                 </div>
-                {!s.done && WHERE[s.key] && <Link href={WHERE[s.key]!} className="text-sm font-semibold text-lime hover:underline whitespace-nowrap">Open</Link>}
-                {!s.done && s.key === 'documents' && <a href="#documents" className="text-sm font-semibold text-lime hover:underline">Upload</a>}
-                {!s.done && s.key === 'contract' && <a href="#contract" className="text-sm font-semibold text-lime hover:underline">Read</a>}
+                {!s.done && WHERE[s.key] && <Link href={WHERE[s.key]!} className="text-sm font-semibold text-accent hover:underline whitespace-nowrap">Open</Link>}
+                {!s.done && s.key === 'documents' && <a href="#documents" className="text-sm font-semibold text-accent hover:underline">Upload</a>}
+                {!s.done && s.key === 'contract' && <a href="#contract" className="text-sm font-semibold text-accent hover:underline">Read</a>}
               </li>
             ))}
           </ul>
@@ -103,7 +103,7 @@ export default function OnboardingPage() {
         <div id="contract" className="h-fit"><Card className="space-y-3">
           <h2 className="font-extrabold">Carrier agreement</h2>
           <p className="text-sm text-mute">Covers cash-on-delivery custody and remittance (48 h), your liability for lost or damaged parcels, statements and payouts, and how you may use buyer data.</p>
-          <a href={d.contract.url} target="_blank" rel="noreferrer" className="text-sm font-semibold text-lime hover:underline">Read the agreement (version {d.contract.version})</a>
+          <a href={d.contract.url} target="_blank" rel="noreferrer" className="text-sm font-semibold text-accent hover:underline">Read the agreement (version {d.contract.version})</a>
           {d.steps.find((s) => s.key === 'contract')?.done
             ? <p className="text-sm"><Badge tone="green">accepted</Badge> {d.carrier.contract_accepted_at ? day(d.carrier.contract_accepted_at) : ''}</p>
             : owner
@@ -127,7 +127,7 @@ export default function OnboardingPage() {
                   {latest ? <Badge tone={latest.status === 'approved' ? 'green' : latest.status === 'rejected' ? 'red' : 'amber'}>{latest.status}</Badge> : <Badge tone="mute">missing</Badge>}
                 </div>
                 {latest && <p className="text-xs text-mute mt-1 truncate">{latest.file_name ?? 'file'} · {day(latest.created_at)}</p>}
-                {latest?.status === 'rejected' && latest.review_note && <p className="text-xs text-rose-300 mt-1">{latest.review_note}</p>}
+                {latest?.status === 'rejected' && latest.review_note && <p className="text-xs text-bad mt-1">{latest.review_note}</p>}
                 {manage && (
                   <div className="flex gap-2 mt-2">
                     <Button size="sm" variant="ghost" busy={uploading === t} onClick={() => pick(t)}><FileUp className="w-4 h-4" />{latest ? 'Replace' : 'Upload'}</Button>
@@ -146,6 +146,6 @@ export default function OnboardingPage() {
 }
 
 function Banner({ tone, children }: { tone: 'blue' | 'red' | 'green'; children: React.ReactNode }) {
-  const c = tone === 'red' ? 'border-rose-400/30 bg-rose-400/10 text-rose-100' : tone === 'green' ? 'border-lime/30 bg-lime/10 text-ink' : 'border-sky-400/30 bg-sky-400/10 text-sky-100';
+  const c = tone === 'red' ? 'border-bad/30 bg-bad/10 text-bad' : tone === 'green' ? 'border-accent/30 bg-accent/10 text-ink' : 'border-info/30 bg-info/10 text-info';
   return <div className={`mb-6 rounded-2xl border text-sm px-4 py-3 ${c}`}>{children}</div>;
 }

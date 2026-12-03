@@ -57,7 +57,7 @@ export default function FleetPage() {
                 <td className="py-3 pr-4"><p className="font-bold">{r.name}</p><p className="text-xs text-mute">{r.phone} · {VEHICLE_LABEL[r.vehicle_type] ?? r.vehicle_type}{r.license_plate ? ` · ${r.license_plate}` : ''}</p></td>
                 <td className="py-3 pr-4"><Badge tone={AVAIL_TONE[r.availability_status] ?? 'mute'}>{r.is_active ? r.availability_status : 'inactive'}</Badge></td>
                 <td className="py-3 pr-4">{r.active_jobs}</td>
-                <td className="py-3 pr-4 whitespace-nowrap"><span className={r.cash_on_hand_cents > r.max_cod_float_cents * 0.8 ? 'text-amber-300 font-bold' : ''}>{xaf(r.cash_on_hand_cents)}</span><span className="text-xs text-mute"> / {xaf(r.max_cod_float_cents)}</span></td>
+                <td className="py-3 pr-4 whitespace-nowrap"><span className={r.cash_on_hand_cents > r.max_cod_float_cents * 0.8 ? 'text-warn font-bold' : ''}>{xaf(r.cash_on_hand_cents)}</span><span className="text-xs text-mute"> / {xaf(r.max_cod_float_cents)}</span></td>
                 <td className="py-3 pr-4 text-mute whitespace-nowrap">{when(r.last_ping_at)}</td>
                 <td className="py-3 pr-4">{r.source !== 'mambanda_app' ? <Badge tone="blue">Partner app</Badge> : r.has_account ? <Badge tone="green">Signed up</Badge> : <Badge tone="amber">Invited</Badge>}</td>
                 <td className="py-3 pr-4 text-right whitespace-nowrap space-x-2">
@@ -75,7 +75,7 @@ export default function FleetPage() {
           <h2 className="font-extrabold mb-3">Invites not yet used</h2>
           <ul className="divide-y divide-line text-sm">{pendingRiderInvites.map((i) => (
             <li key={i.id} className="py-2 flex justify-between gap-2"><span>{i.name} · {i.phone}</span><span className="text-mute">expires {new Date(i.expires_at).toLocaleDateString('en-GB')}</span>
-              {manage && <button className="text-rose-300 text-xs" onClick={() => run('rev', () => del(`/carrier/invites/${i.id}`), 'Invite revoked').then(() => invites.reload())}>Revoke</button>}</li>
+              {manage && <button className="text-bad text-xs" onClick={() => run('rev', () => del(`/carrier/invites/${i.id}`), 'Invite revoked').then(() => invites.reload())}>Revoke</button>}</li>
           ))}</ul>
         </Card>
       )}

@@ -60,7 +60,7 @@ export default function LogoUpload({ kind = 'logo', url, name, disabled, onChang
         {url
           // eslint-disable-next-line @next/next/no-img-element -- remote storage URL, sized by the box
           ? <img src={url} alt={`${name} ${kind}`} className="w-full h-full object-cover" />
-          : <span className="text-2xl font-extrabold text-lime">{isLogo ? (name.slice(0, 1) || '?') : ''}</span>}
+          : <span className="text-2xl font-extrabold text-accent">{isLogo ? (name.slice(0, 1) || '?') : ''}</span>}
       </div>
       <div className="space-y-2">
         <p className="text-sm text-mute">{isLogo ? 'Square works best, at least 256 × 256. JPG, PNG or WEBP, up to 2 MB.' : 'Wide picture, about 1200 × 400. Up to 2 MB.'}</p>

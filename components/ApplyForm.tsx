@@ -58,7 +58,7 @@ export default function ApplyForm({ onCancel }: { onCancel?: () => void }) {
         <div className="flex flex-wrap gap-2">
           {VEHICLES.map(([v, l]) => (
             <button type="button" key={v} onClick={() => toggle(v)}
-              className={`px-3 py-1.5 rounded-full text-sm font-semibold border ${f.vehicle_types.includes(v) ? 'bg-lime text-on-lime border-lime' : 'border-line text-mute hover:text-ink'}`}>{l}</button>
+              className={`px-3 py-1.5 rounded-full text-sm font-semibold border ${f.vehicle_types.includes(v) ? 'bg-lime text-on-lime border-accent' : 'border-line text-mute hover:text-ink'}`}>{l}</button>
           ))}
         </div>
       </Field>

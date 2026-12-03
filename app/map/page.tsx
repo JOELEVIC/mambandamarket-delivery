@@ -59,7 +59,7 @@ function PlacePanel({ p, parentName, inheritedFrom, onDone, manage }: { p: Place
         {p.status === 'priced' && <>Buyers here pay <b className="text-ink">{xaf(p.price_cents)}</b> for a standard delivery.</>}
         {p.status === 'inherited' && <>Buyers here pay <b className="text-ink">{xaf(p.price_cents)}</b>, the price you set for <b className="text-ink">{inheritedFrom ?? 'a larger area'}</b>.</>}
         {p.status === 'excluded' && <>You excluded this place. Buyers here don’t see you.</>}
-        {p.status === 'uncovered' && <>No route of yours reaches here.{p.demand_30d > 0 && <> <b className="text-amber-300">{p.demand_30d} buyer{p.demand_30d > 1 ? 's' : ''}</b> asked in the last 30 days.</>}</>}
+        {p.status === 'uncovered' && <>No route of yours reaches here.{p.demand_30d > 0 && <> <b className="text-warn">{p.demand_30d} buyer{p.demand_30d > 1 ? 's' : ''}</b> asked in the last 30 days.</>}</>}
       </p>
       {Object.keys(p.tier_prices).length > 1 && (
         <div className="flex flex-wrap gap-2">{Object.entries(p.tier_prices).map(([t, v]) => <Badge key={t}>{t} · {xaf(v)}</Badge>)}</div>
@@ -118,7 +118,7 @@ function MyMap() {
       <div className="flex flex-wrap gap-2">
         {(['all', 'priced', 'inherited', 'excluded', 'uncovered'] as const).map((s) => (
           <button key={s} onClick={() => setStatus(s)}
-            className={`flex items-center gap-2 text-xs font-semibold px-3 py-1.5 rounded-full border transition ${status === s ? 'border-lime text-ink bg-p2' : 'border-line text-mute hover:text-ink'}`}>
+            className={`flex items-center gap-2 text-xs font-semibold px-3 py-1.5 rounded-full border transition ${status === s ? 'border-accent text-ink bg-p2' : 'border-line text-mute hover:text-ink'}`}>
             {s !== 'all' && <span className="w-2.5 h-2.5 rounded-full" style={{ background: STATUS[s].color }} />}
             {s === 'all' ? 'All' : STATUS[s].label}
             <span className="opacity-70">{s === 'all' ? map.data!.places.length : c[s] ?? 0}</span>
@@ -126,7 +126,7 @@ function MyMap() {
         ))}
         {(demandCount > 0 || status === 'demand') && (
           <button onClick={() => setStatus('demand')}
-            className={`text-xs font-semibold px-3 py-1.5 rounded-full border transition ${status === 'demand' ? 'border-amber-300 text-amber-200 bg-p2' : 'border-amber-300/40 text-amber-300 hover:text-amber-200'}`}>
+            className={`text-xs font-semibold px-3 py-1.5 rounded-full border transition ${status === 'demand' ? 'border-warn text-warn bg-p2' : 'border-warn/40 text-warn hover:text-warn'}`}>
             Asked for, not covered <span className="opacity-70">{demandCount}</span>
           </button>
         )}
@@ -165,7 +165,7 @@ function MyMap() {
                       </span>
                       <span className="text-xs text-right shrink-0">
                         {p.price_cents != null ? <span className="font-semibold">{xaf(p.price_cents)}</span> : <span className="text-mute">—</span>}
-                        {p.demand_30d > 0 && p.status === 'uncovered' && <span className="block text-amber-300">{p.demand_30d} asked</span>}
+                        {p.demand_30d > 0 && p.status === 'uncovered' && <span className="block text-warn">{p.demand_30d} asked</span>}
                       </span>
                     </button>
                   ))}
@@ -210,12 +210,12 @@ function CoverageInbox({ onChange }: { onChange: () => void }) {
       {items.map((s) => (
         <Card key={s.id} className="p-5!">
           <div className="flex flex-wrap items-start gap-3">
-            <MapPin className="w-5 h-5 text-lime mt-0.5" />
+            <MapPin className="w-5 h-5 text-accent mt-0.5" />
             <div className="flex-1 min-w-[12rem]">
               <p className="font-bold">{s.place!.name}{s.place!.parent && <span className="text-mute font-normal"> · {s.place!.parent}</span>}</p>
               <p className="text-sm text-mute">
                 {s.reason === 'demand'
-                  ? <><b className="text-amber-300">{s.demand_30d} buyer{s.demand_30d > 1 ? 's' : ''}</b> asked for delivery here in 30 days. You don’t cover it.</>
+                  ? <><b className="text-warn">{s.demand_30d} buyer{s.demand_30d > 1 ? 's' : ''}</b> asked for delivery here in 30 days. You don’t cover it.</>
                   : <>New on the map, inside an area you price.{s.inherited_price_cents != null && <> It would cost <b className="text-ink">{xaf(s.inherited_price_cents)}</b>.</>}</>}
               </p>
             </div>
@@ -273,7 +273,7 @@ export default function MapPage() {
       {tab === 'map' && <MyMap key={k} />}
       {tab === 'inbox' && <CoverageInbox onChange={() => { setK(k + 1); void inbox.reload(); }} />}
       {tab === 'map' && (inbox.data?.items.length ?? 0) > 0 && (
-        <button onClick={() => setTab('inbox')} className="mt-4 flex items-center gap-2 text-sm text-lime"><Inbox className="w-4 h-4" />{inbox.data!.items.length} place{inbox.data!.items.length > 1 ? 's' : ''} waiting for your decision</button>
+        <button onClick={() => setTab('inbox')} className="mt-4 flex items-center gap-2 text-sm text-accent"><Inbox className="w-4 h-4" />{inbox.data!.items.length} place{inbox.data!.items.length > 1 ? 's' : ''} waiting for your decision</button>
       )}
     </div>
   );

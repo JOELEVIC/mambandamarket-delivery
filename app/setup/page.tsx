@@ -1,16 +1,17 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { Link2, Percent, Plus, Trash2, Upload } from 'lucide-react';
+import { ArrowRight, Link2, Percent, Plus, SearchCheck, Trash2, Upload } from 'lucide-react';
 import { del, get, patch, post, put } from '@/lib/api';
 import { useApi, useSession } from '@/lib/session';
-import { day } from '@/lib/format';
+import { day, xaf } from '@/lib/format';
 import { Badge, Button, Card, Empty, ErrorNote, Field, Input, Modal, PageHeader, Select, Spinner, Table, Tabs, Textarea, toast, useAction } from '@/components/ui';
 import { PageTip } from '@/components/Guide';
-import PlacePicker from '@/components/PlacePicker';
+import PlacePicker, { type PickedPlace } from '@/components/PlacePicker';
 import { DurationInput, durationLabel } from '@/components/Duration';
+import { promiseLabel, sampleTimes } from '@/lib/promise';
 
-type Tab = 'tariffs' | 'speeds' | 'hubs' | 'coverage' | 'policies';
+type Tab = 'tariffs' | 'check' | 'speeds' | 'hubs' | 'coverage' | 'policies';
 type Lane = {
   from: string; to: string; from_place?: string; to_place?: string; exclude?: boolean;
   band?: string; tier?: string; price_cents: number; restricted?: boolean;
@@ -70,7 +71,7 @@ function Tariffs() {
       <Modal open={!!edit} onClose={() => setEdit(null)} title={edit?.id ? `Tariff · ${edit.name}` : 'New tariff'} wide>
         {edit && (
           <div className="space-y-5">
-            {edit.status === 'published' && <p className="text-sm text-amber-300">Saving changes makes a new draft version; publish it to start quoting from it.</p>}
+            {edit.status === 'published' && <p className="text-sm text-warn">Saving changes makes a new draft version; publish it to start quoting from it.</p>}
             <div className="grid sm:grid-cols-3 gap-3">
               <Field label="Name"><Input value={edit.name} disabled={!manage} onChange={(e) => setEdit({ ...edit, name: e.target.value })} /></Field>
               <Field label="Pickup rule"><Select disabled={!manage} value={edit.pickup_rule?.mode ?? 'free'} onChange={(e) => setEdit({ ...edit, pickup_rule: { ...edit.pickup_rule, mode: e.target.value } })}>{PICKUP_MODES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</Select></Field>
@@ -118,8 +119,8 @@ function Tariffs() {
             {imp.preview && (
               <div className="rounded-2xl bg-p2 border border-line p-4 text-sm space-y-1">
                 <p><b>{imp.preview.lanes}</b> destinations read.</p>
-                {imp.preview.errors?.length > 0 && <p className="text-rose-300">{imp.preview.errors.join(' · ')}</p>}
-                {imp.preview.unknown_places?.length > 0 && <p className="text-amber-300">Not yet in Mambanda's place list (quotes to these won't match until we add them): {imp.preview.unknown_places.join(', ')}</p>}
+                {imp.preview.errors?.length > 0 && <p className="text-bad">{imp.preview.errors.join(' · ')}</p>}
+                {imp.preview.unknown_places?.length > 0 && <p className="text-warn">Not yet in Mambanda's place list (quotes to these won't match until we add them): {imp.preview.unknown_places.join(', ')}</p>}
               </div>
             )}
             <div className="flex gap-2">
@@ -150,7 +151,7 @@ function LaneEditor({ lanes, onChange, manage, levels }: { lanes: Lane[]; onChan
         const time = l.eta_max_minutes ? durationLabel(l.eta_min_minutes ?? 0, l.eta_max_minutes) : speed ? durationLabel(speed.eta_min_minutes, speed.eta_max_minutes) : null;
         const fromKnown = FROM_OPTIONS.some(([v]) => v === l.from);
         return (
-          <div key={i} className={`rounded-xl border p-2 space-y-2 ${l.exclude ? 'border-rose-400/30 bg-rose-400/5' : 'border-line'}`}>
+          <div key={i} className={`rounded-xl border p-2 space-y-2 ${l.exclude ? 'border-bad/30 bg-bad/5' : 'border-line'}`}>
             <div className="grid grid-cols-[minmax(0,9rem)_minmax(0,1fr)] gap-2 items-center">
               <Select aria-label="From" value={fromKnown ? l.from : '__other'} disabled={!manage} onChange={(e) => e.target.value !== '__other' && set(i, { from: e.target.value, from_place: undefined })}>
                 {FROM_OPTIONS.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
@@ -175,7 +176,7 @@ function LaneEditor({ lanes, onChange, manage, levels }: { lanes: Lane[]; onChan
                 {l.tier && !speedOf(l.tier) && <option value={l.tier}>{l.tier} (off)</option>}
               </Select>
               {l.exclude
-                ? <span className="text-sm text-rose-300 px-2">Not delivered here</span>
+                ? <span className="text-sm text-bad px-2">Not delivered here</span>
                 : <>
                     <Input aria-label="Price (FCFA)" className="w-32!" type="number" min={0} step={25} value={l.price_cents} disabled={!manage} onChange={(e) => set(i, { price_cents: Number(e.target.value) })} />
                     <span className="text-xs text-mute">FCFA{time ? ` · ${time}` : ''}</span>
@@ -184,11 +185,85 @@ function LaneEditor({ lanes, onChange, manage, levels }: { lanes: Lane[]; onChan
               <label className="flex items-center gap-1.5 text-xs text-mute whitespace-nowrap" title="Carve this place out of a larger priced area">
                 <input type="checkbox" checked={!!l.exclude} disabled={!manage || !l.to_place} onChange={(e) => set(i, { exclude: e.target.checked || undefined })} />Don’t deliver
               </label>
-              {manage && <button aria-label="Remove" className="text-mute hover:text-rose-300 p-1" onClick={() => onChange(lanes.filter((_, k) => k !== i))}><Trash2 className="w-4 h-4" /></button>}
+              {manage && <button aria-label="Remove" className="text-mute hover:text-bad p-1" onClick={() => onChange(lanes.filter((_, k) => k !== i))}><Trash2 className="w-4 h-4" /></button>}
             </div>
           </div>
         );
       })}
+    </div>
+  );
+}
+
+
+/** What a buyer is shown for a trip, from the one quote endpoint the app uses
+ *  (POST /shipping/quotes): your published tariff, your speeds and promise,
+ *  client discounts, the cash fee. Drafts never appear here, as for buyers. */
+type QuoteOption = {
+  key: string; carrier_id: string | null; quotable: boolean; reason?: string; price_cents: number;
+  service_level: string; service_name?: string; promise_label?: string | null; eta_label?: string | null;
+  badges?: string[]; discount?: { label: string } | null; priced_by?: string;
+  breakdown?: { delivery_cents: number; pickup_cents: number; cod_fee_cents: number; discount_cents?: number };
+};
+type QuoteRes = { options: QuoteOption[]; from?: { label?: string }; to?: { label?: string } };
+
+function CheckPrice() {
+  const { me } = useSession();
+  const [from, setFrom] = useState<PickedPlace | null>(null);
+  const [to, setTo] = useState<PickedPlace | null>(null);
+  const [cash, setCash] = useState('');
+  const [res, setRes] = useState<QuoteRes | null>(null);
+  const { busy, run } = useAction();
+  const mine = (o: QuoteOption) => !!o.carrier_id && o.carrier_id === me?.active_carrier.carrier_id;
+  const check = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const r = await run('q', () => post<QuoteRes>('/shipping/quotes', {
+      from: { place_id: from!.id }, to: { place_id: to!.id }, lang: 'en',
+      ...(Number(cash) > 0 ? { cod_amount_cents: Math.round(Number(cash)) } : {}),
+    }));
+    if (r) setRes(r);
+  };
+  const options = res?.options ?? [];
+  const yours = options.filter(mine);
+  const others = options.filter((o) => !mine(o) && o.quotable);
+  const cheapestOther = others.length ? Math.min(...others.map((o) => o.price_cents)) : null;
+  return (
+    <div className="grid lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] gap-6 items-start">
+      <Card>
+        <form onSubmit={check} className="space-y-4">
+          <p className="text-sm text-mute">Pick two places to see the price, speed and promise a buyer gets from you right now.</p>
+          <Field label="From (the shop)"><PlacePicker value={from} onChange={(p) => { setFrom(p); setRes(null); }} /></Field>
+          <Field label="To (the buyer)"><PlacePicker value={to} onChange={(p) => { setTo(p); setRes(null); }} /></Field>
+          <Field label="Cash to collect for the item (FCFA)" hint="Optional. Adds your cash fee, and hides you if it is above your cash limit."><Input type="number" min={0} step={500} value={cash} onChange={(e) => { setCash(e.target.value); setRes(null); }} placeholder="0" /></Field>
+          <Button type="submit" className="w-full" disabled={!from || !to} busy={busy === 'q'}><SearchCheck className="w-4 h-4" />Check the price</Button>
+        </form>
+      </Card>
+      <div className="space-y-4">
+        {!res && <Card><Empty icon={SearchCheck} title="Nothing checked yet">The result is exactly what the Mambanda app shows a buyer for this trip.</Empty></Card>}
+        {res && (
+          <>
+            <p className="text-sm text-mute flex flex-wrap items-center gap-2"><b className="text-ink">{res.from?.label ?? from?.name}</b><ArrowRight className="w-4 h-4" /><b className="text-ink">{res.to?.label ?? to?.name}</b></p>
+            {yours.length === 0 && <Card><Empty title="Buyers don’t see you on this trip">No published route covers it, it is excluded, or the cash is above your limit. Add the destination in Tariffs (a district covers every quarter inside it), then publish.</Empty></Card>}
+            {yours.map((o) => (
+              <Card key={o.key} className={o.quotable ? 'border-accent/40' : ''}>
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="font-extrabold">{o.service_name ?? o.service_level}</p>
+                    <p className="text-sm text-ink mt-0.5">{o.promise_label ?? o.eta_label ?? 'No time set'}</p>
+                    <div className="flex flex-wrap gap-1.5 mt-2">{(o.badges ?? []).map((b) => <Badge key={b} tone="lime">{b.replace('_', ' ')}</Badge>)}{o.discount && <Badge tone="green">{o.discount.label}</Badge>}{!o.quotable && <Badge tone="red">{o.reason ?? 'not offered'}</Badge>}</div>
+                  </div>
+                  {o.quotable && <p className="text-2xl font-extrabold tabular">{xaf(o.price_cents)}</p>}
+                </div>
+                {o.quotable && (
+                  <p className="text-xs text-mute mt-3 tabular">
+                    Delivery {xaf(o.breakdown?.delivery_cents)}{o.breakdown?.pickup_cents ? ` · pickup ${xaf(o.breakdown.pickup_cents)}` : ''}{o.breakdown?.cod_fee_cents ? ` · cash fee ${xaf(o.breakdown.cod_fee_cents)}` : ''}{o.breakdown?.discount_cents ? ` · discount −${xaf(o.breakdown.discount_cents)}` : ''}{o.priced_by ? ` · priced by ${o.priced_by}` : ''}
+                  </p>
+                )}
+              </Card>
+            ))}
+            {others.length > 0 && <p className="text-sm text-mute">{others.length} other option{others.length === 1 ? '' : 's'} on this trip, from {xaf(cheapestOther)}.</p>}
+          </>
+        )}
+      </div>
     </div>
   );
 }
@@ -237,6 +312,13 @@ function SpeedsForm({ initial, reload }: { initial: Level[]; reload: () => Promi
             <Field label="Name in French (optional)"><Input value={l.name_fr ?? ''} disabled={!m} onChange={(e) => set(i, { name_fr: e.target.value })} /></Field>
             <Badge tone="lime">{durationLabel(l.eta_min_minutes, l.eta_max_minutes)}</Badge>
           </div>
+          {/* What buyers will read, worked out from the hours below. */}
+          {l.operating_days.length > 0 && l.eta_max_minutes >= l.eta_min_minutes && (
+            <div className="rounded-xl bg-p2 border border-line px-3 py-2 flex flex-wrap gap-x-5 gap-y-1 text-xs">
+              <span className="text-mute font-semibold uppercase tracking-wider">Buyers see</span>
+              {sampleTimes().map((t) => <span key={t.label}><span className="text-mute">{t.label}:</span> <b className="text-ink">{promiseLabel(t.at, l)}</b></span>)}
+            </div>
+          )}
           <div className="grid sm:grid-cols-2 gap-3">
             <Field label="Fastest"><DurationInput minutes={l.eta_min_minutes} disabled={!m} onChange={(v) => set(i, { eta_min_minutes: v })} /></Field>
             <Field label="Slowest"><DurationInput minutes={l.eta_max_minutes} disabled={!m} onChange={(v) => set(i, { eta_max_minutes: v })} /></Field>
@@ -251,7 +333,7 @@ function SpeedsForm({ initial, reload }: { initial: Level[]; reload: () => Promi
               const on = l.operating_days.includes(k + 1);
               return (
                 <button key={d} type="button" disabled={!m} onClick={() => set(i, { operating_days: on ? l.operating_days.filter((x) => x !== k + 1) : [...l.operating_days, k + 1].sort() })}
-                  className={`text-xs font-semibold px-3 py-1.5 rounded-full border ${on ? 'border-lime text-ink bg-p2' : 'border-line text-mute'}`}>{d}</button>
+                  className={`text-xs font-semibold px-3 py-1.5 rounded-full border ${on ? 'border-accent text-ink bg-p2' : 'border-line text-mute'}`}>{d}</button>
               );
             })}
             <span className="flex-1" />
@@ -372,8 +454,8 @@ export default function SetupPage() {
     <div>
       <PageHeader title="Coverage & tariffs" subtitle="Where you deliver, what it costs, and how you work." />
       <PageTip id="setup" title="Buyers only see you where a published tariff covers the route" href="/guide">Add a hub and your zones, then publish a rate card (or import your tariff as CSV). Drafts are never shown to buyers.</PageTip>
-      <Tabs value={tab} onChange={setTab} tabs={[{ id: 'tariffs', label: 'Tariffs' }, { id: 'speeds', label: 'Speeds' }, { id: 'hubs', label: 'Hubs' }, { id: 'coverage', label: 'Zones' }, { id: 'policies', label: 'Policies' }]} />
-      {tab === 'tariffs' && <Tariffs />}{tab === 'speeds' && <Speeds />}{tab === 'hubs' && <Hubs />}{tab === 'coverage' && <Coverage />}{tab === 'policies' && <Policies />}
+      <Tabs value={tab} onChange={setTab} tabs={[{ id: 'tariffs', label: 'Tariffs' }, { id: 'check', label: 'Check a price' }, { id: 'speeds', label: 'Speeds' }, { id: 'hubs', label: 'Hubs' }, { id: 'coverage', label: 'Zones' }, { id: 'policies', label: 'Policies' }]} />
+      {tab === 'tariffs' && <Tariffs />}{tab === 'check' && <CheckPrice />}{tab === 'speeds' && <Speeds />}{tab === 'hubs' && <Hubs />}{tab === 'coverage' && <Coverage />}{tab === 'policies' && <Policies />}
     </div>
   );
 }

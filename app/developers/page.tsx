@@ -18,7 +18,7 @@ const copy = async (t: string) => { await navigator.clipboard.writeText(t).catch
 function Secret({ label, value, note }: { label: string; value: string; note: string }) {
   return (
     <div className="space-y-3">
-      <p className="text-sm text-amber-300">{note}</p>
+      <p className="text-sm text-warn">{note}</p>
       <Field label={label}><div className="flex gap-2"><Input readOnly value={value} className="font-mono text-xs" /><Button type="button" variant="ghost" onClick={() => copy(value)}><Copy className="w-4 h-4" /></Button></div></Field>
     </div>
   );
@@ -179,7 +179,7 @@ function Guide() {
   const block = 'block bg-p2 border border-line rounded-xl p-4 text-xs font-mono overflow-x-auto whitespace-pre';
   return (
     <div className="space-y-6">
-      <Card><h3 className="font-extrabold flex items-center gap-2 mb-2"><KeyRound className="w-4 h-4 text-lime" />A · Your server ↔ our API</h3>
+      <Card><h3 className="font-extrabold flex items-center gap-2 mb-2"><KeyRound className="w-4 h-4 text-accent" />A · Your server ↔ our API</h3>
         <p className="text-sm text-mute mb-3">Accept jobs, assign your own riders, post events and deliver with the buyer’s code. Start with a test key and the sandbox.</p>
         <code className={block}>{`curl -X POST ${API_URL}/partner/v1/test/jobs -H "X-Api-Key: mk_test_…"
 curl ${API_URL}/partner/v1/jobs?status=offered -H "X-Api-Key: mk_test_…"
@@ -189,7 +189,7 @@ curl -X POST ${API_URL}/partner/v1/jobs/<id>/assign -H "X-Api-Key: mk_test_…" 
 curl -X POST ${API_URL}/partner/v1/jobs/<id>/events -d '{"stage":"picked_up"}' …
 curl -X POST ${API_URL}/partner/v1/jobs/<id>/deliver -d '{"code":"123456"}' …`}</code>
       </Card>
-      <Card><h3 className="font-extrabold flex items-center gap-2 mb-2"><AppWindow className="w-4 h-4 text-lime" />B · “Sign in with Mambanda” in your app</h3>
+      <Card><h3 className="font-extrabold flex items-center gap-2 mb-2"><AppWindow className="w-4 h-4 text-accent" />B · “Sign in with Mambanda” in your app</h3>
         <p className="text-sm text-mute mb-3">Your rider signs in with the Mambanda account their invite created. Your app then calls <code>/rider/*</code> as that rider — cash limits, GPS and the delivery code keep working.</p>
         <code className={block}>{`GET  ${portal}/oauth/authorize?client_id=mkc_…&redirect_uri=com.you.app:/oauth
      &response_type=code&scope=rider.jobs%20rider.location%20rider.cod
@@ -198,13 +198,13 @@ POST ${API_URL}/oauth/token  grant_type=authorization_code&code=…&code_verifie
 GET  ${API_URL}/rider/jobs   Authorization: Bearer mko_…
 POST ${API_URL}/oauth/token  grant_type=refresh_token&refresh_token=mkr_…&client_id=…`}</code>
       </Card>
-      <Card><h3 className="font-extrabold flex items-center gap-2 mb-2"><Webhook className="w-4 h-4 text-lime" />C · Our screens inside your app</h3>
+      <Card><h3 className="font-extrabold flex items-center gap-2 mb-2"><Webhook className="w-4 h-4 text-accent" />C · Our screens inside your app</h3>
         <p className="text-sm text-mute mb-3">Ask for a one-time link (valid 60 s) and open it in a WebView or an iframe on an allowed website.</p>
         <code className={block}>{`POST ${API_URL}/partner/v1/embed-sessions   (X-Api-Key with the "embed" scope)
 { "user": { "rider_external_ref": "R-17" }, "screen": "rider.jobs" }
 → { "url": "${portal}/embed/start#t=mke_…", "expires_in": 60 }
 Screens: rider.jobs, rider.job, carrier.inbox, carrier.job, carrier.finance`}</code>
-        <p className="text-sm text-mute mt-3">Full reference: <a className="text-lime" href={`${API_URL}/docs`} target="_blank" rel="noreferrer">{API_URL}/docs</a></p>
+        <p className="text-sm text-mute mt-3">Full reference: <a className="text-accent" href={`${API_URL}/docs`} target="_blank" rel="noreferrer">{API_URL}/docs</a></p>
       </Card>
     </div>
   );

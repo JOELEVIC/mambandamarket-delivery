@@ -1,10 +1,15 @@
 'use client';
 
-// Building blocks in the portal's design language: night panels, lime accent,
-// Poppins, 20px cards, pill buttons. Colours come from the CSS variables in
-// globals.css, never repeated as hex.
+// Building blocks in the portal's design language: two tones (night or paper
+// panels) and one lime accent, Poppins, 20px cards, pill buttons. Colours come
+// from the theme tokens in globals.css (bg, p1, p2, line, ink, mute, accent,
+// ok, warn, bad, info), never as hex or raw Tailwind palette colours, so light
+// and dark both work.
+//
+// Type scale: page title 24/28 extrabold · section 16 extrabold · body 14 ·
+// small 12 · label 11 uppercase. Spacing: 4 · 8 · 12 · 16 · 24 · 32.
 import React, { useEffect, useState } from 'react';
-import { AlertCircle, Loader2, X } from 'lucide-react';
+import { AlertCircle, Inbox, Loader2, WifiOff, X, type LucideIcon } from 'lucide-react';
 import { STAGES } from '@/lib/format';
 import type { ApiError } from '@/lib/api';
 
@@ -12,14 +17,28 @@ export function Card({ children, className = '', hover = false }: { children: Re
   return <div className={`mambanda-card ${hover ? 'mambanda-card-hover' : ''} ${className}`}>{children}</div>;
 }
 
-export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: string; actions?: React.ReactNode }) {
+export function PageHeader({ title, subtitle, actions, eyebrow }: { title: string; subtitle?: string; actions?: React.ReactNode; eyebrow?: string }) {
   return (
-    <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
-      <div>
-        <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-ink">{title}</h1>
-        {subtitle && <p className="text-sm text-mute mt-1">{subtitle}</p>}
+    <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6 sm:mb-8">
+      <div className="min-w-0">
+        {eyebrow && <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-accent mb-1">{eyebrow}</p>}
+        <h1 className="text-2xl sm:text-[28px] leading-tight font-extrabold tracking-tight text-ink">{title}</h1>
+        {subtitle && <p className="text-sm text-mute mt-1.5 max-w-2xl">{subtitle}</p>}
       </div>
-      {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
+      {actions && <div className="flex flex-wrap gap-2 shrink-0">{actions}</div>}
+    </div>
+  );
+}
+
+/** A heading inside a page or card, with an optional action on the right. */
+export function SectionTitle({ children, action, hint }: { children: React.ReactNode; action?: React.ReactNode; hint?: string }) {
+  return (
+    <div className="flex items-center justify-between gap-3 mb-4">
+      <div className="min-w-0">
+        <h2 className="text-base font-extrabold text-ink">{children}</h2>
+        {hint && <p className="text-xs text-mute mt-0.5">{hint}</p>}
+      </div>
+      {action}
     </div>
   );
 }
@@ -37,11 +56,11 @@ export function Button({ variant = 'primary', busy, size = 'md', className = '',
 }
 
 const TONE: Record<string, string> = {
-  lime: 'text-lime border-lime/30 bg-lime/10',
-  green: 'text-emerald-300 border-emerald-400/30 bg-emerald-400/10',
-  blue: 'text-sky-300 border-sky-400/30 bg-sky-400/10',
-  amber: 'text-amber-300 border-amber-400/30 bg-amber-400/10',
-  red: 'text-rose-300 border-rose-400/30 bg-rose-400/10',
+  lime: 'text-accent border-accent/30 bg-accent/10',
+  green: 'text-ok border-ok/30 bg-ok/10',
+  blue: 'text-info border-info/30 bg-info/10',
+  amber: 'text-warn border-warn/30 bg-warn/10',
+  red: 'text-bad border-bad/30 bg-bad/10',
   mute: 'text-mute border-line bg-p2',
 };
 export function Badge({ tone = 'mute', children }: { tone?: keyof typeof TONE | string; children: React.ReactNode }) {
@@ -53,37 +72,59 @@ export function StageBadge({ stage }: { stage: string }) {
 }
 
 export function Stat({ label, value, hint, tone }: { label: string; value: React.ReactNode; hint?: string; tone?: 'lime' | 'red' | 'amber' }) {
-  const color = tone === 'red' ? 'text-rose-300' : tone === 'amber' ? 'text-amber-300' : tone === 'lime' ? 'text-lime' : 'text-ink';
+  const color = tone === 'red' ? 'text-bad' : tone === 'amber' ? 'text-warn' : tone === 'lime' ? 'text-accent' : 'text-ink';
   return (
     <Card>
-      <p className="text-xs font-semibold uppercase tracking-wider text-mute">{label}</p>
-      <p className={`text-2xl font-extrabold mt-2 ${color}`}>{value}</p>
+      <p className="text-[11px] font-semibold uppercase tracking-wider text-mute">{label}</p>
+      <p className={`text-xl sm:text-2xl font-extrabold mt-2 tabular ${color}`}>{value}</p>
       {hint && <p className="text-xs text-mute mt-1">{hint}</p>}
     </Card>
   );
 }
 
 export function Spinner({ label = 'Loading…' }: { label?: string }) {
-  return <div className="flex items-center gap-2 text-mute text-sm py-10 justify-center"><Loader2 className="w-4 h-4 animate-spin" />{label}</div>;
+  return <div role="status" className="flex items-center gap-2 text-mute text-sm py-10 justify-center"><Loader2 className="w-4 h-4 animate-spin" />{label}</div>;
+}
+
+/** Placeholder rows shaped like a list that is loading. */
+export function SkeletonRows({ rows = 4 }: { rows?: number }) {
+  return (
+    <div role="status" aria-label="Loading" className="space-y-3 py-2">
+      {Array.from({ length: rows }, (_, i) => (
+        <div key={i} className="flex items-center gap-3">
+          <div className="skeleton w-10 h-10 rounded-xl shrink-0" />
+          <div className="flex-1 space-y-2">
+            <div className="skeleton h-3.5" style={{ width: `${70 - i * 9}%` }} />
+            <div className="skeleton h-3 w-1/3" />
+          </div>
+          <div className="skeleton h-5 w-20 rounded-full hidden sm:block" />
+        </div>
+      ))}
+    </div>
+  );
 }
 
 export function ErrorNote({ error, onRetry }: { error: ApiError | Error | string | null; onRetry?: () => void }) {
   if (!error) return null;
   const msg = typeof error === 'string' ? error : error.message;
+  const offline = typeof error === 'object' && 'code' in error && (error as ApiError).code === 'network';
+  const Icon = offline ? WifiOff : AlertCircle;
   return (
-    <div className="flex items-start gap-3 rounded-2xl border border-rose-400/30 bg-rose-400/10 text-rose-200 text-sm px-4 py-3">
-      <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
+    <div role="alert" className="flex items-start gap-3 rounded-2xl border border-bad/30 bg-bad/10 text-bad text-sm px-4 py-3 mb-4">
+      <Icon className="w-4 h-4 mt-0.5 shrink-0" />
       <span className="flex-1">{msg}</span>
-      {onRetry && <button className="underline font-semibold" onClick={onRetry}>Retry</button>}
+      {onRetry && <button className="underline font-semibold shrink-0" onClick={onRetry}>Try again</button>}
     </div>
   );
 }
 
-export function Empty({ title, children }: { title: string; children?: React.ReactNode }) {
+export function Empty({ title, children, icon: Icon = Inbox, action }: { title: string; children?: React.ReactNode; icon?: LucideIcon; action?: React.ReactNode }) {
   return (
-    <div className="text-center py-12 px-4">
+    <div className="text-center py-10 sm:py-12 px-4">
+      <div className="mx-auto mb-3 w-11 h-11 rounded-2xl bg-p2 border border-line flex items-center justify-center text-mute"><Icon className="w-5 h-5" /></div>
       <p className="font-bold text-ink">{title}</p>
-      {children && <div className="text-sm text-mute mt-1">{children}</div>}
+      {children && <div className="text-sm text-mute mt-1 max-w-md mx-auto">{children}</div>}
+      {action && <div className="mt-4 flex justify-center gap-2">{action}</div>}
     </div>
   );
 }
@@ -98,11 +139,11 @@ export function Modal({ open, onClose, title, children, wide }: { open: boolean;
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-6">
-      <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={onClose} />
+      <div className="absolute inset-0 bg-[var(--overlay)] backdrop-blur-sm" onClick={onClose} />
       <div role="dialog" aria-modal="true" aria-label={title}
-        className={`relative w-full ${wide ? 'sm:max-w-3xl' : 'sm:max-w-lg'} max-h-[92vh] overflow-y-auto bg-p1 border border-line rounded-t-3xl sm:rounded-3xl p-6`}>
-        <div className="flex items-center justify-between mb-5">
-          <h2 className="text-lg font-extrabold">{title}</h2>
+        className={`relative w-full ${wide ? 'sm:max-w-3xl' : 'sm:max-w-lg'} max-h-[92dvh] overflow-y-auto bg-p1 border border-line rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-[var(--shadow)]`}>
+        <div className="flex items-center justify-between gap-3 mb-5 sticky -top-5 sm:-top-6 -mx-5 sm:-mx-6 px-5 sm:px-6 py-2 bg-p1 z-10">
+          <h2 className="text-lg font-extrabold truncate">{title}</h2>
           <button aria-label="Close" onClick={onClose} className="p-2 rounded-xl text-mute hover:text-ink hover:bg-p2"><X className="w-4 h-4" /></button>
         </div>
         {children}
@@ -121,7 +162,7 @@ export function Field({ label, hint, children }: { label: string; hint?: string;
   );
 }
 
-export const inputCls = 'w-full bg-p2 border border-line rounded-xl px-3.5 py-2.5 text-sm text-ink placeholder:text-mute/70 focus:outline-none focus:border-lime';
+export const inputCls = 'w-full bg-p2 border border-line rounded-xl px-3.5 py-2.5 text-sm text-ink placeholder:text-mute/70 focus:outline-none focus:border-accent';
 
 export function Input(props: React.InputHTMLAttributes<HTMLInputElement>) {
   return <input {...props} className={`${inputCls} ${props.className ?? ''}`} />;
@@ -135,7 +176,7 @@ export function Textarea(props: React.TextareaHTMLAttributes<HTMLTextAreaElement
 
 export function Tabs<T extends string>({ value, onChange, tabs }: { value: T; onChange: (v: T) => void; tabs: Array<{ id: T; label: string; count?: number }> }) {
   return (
-    <div className="flex gap-1 p-1 bg-p1 border border-line rounded-full w-fit max-w-full overflow-x-auto mb-6">
+    <div className="flex gap-1 p-1 bg-p1 border border-line rounded-full w-fit max-w-full overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden mb-6">
       {tabs.map((t) => (
         <button key={t.id} onClick={() => onChange(t.id)}
           className={`whitespace-nowrap text-sm font-semibold px-4 py-2 rounded-full transition ${value === t.id ? 'bg-lime text-on-lime' : 'text-mute hover:text-ink'}`}>
@@ -149,7 +190,7 @@ export function Tabs<T extends string>({ value, onChange, tabs }: { value: T; on
 export function Table({ head, children }: { head: string[]; children: React.ReactNode }) {
   return (
     <div className="overflow-x-auto -mx-6 px-6">
-      <table className="w-full text-sm">
+      <table className="w-full text-sm tabular">
         <thead>
           <tr className="text-left text-xs uppercase tracking-wider text-mute border-b border-line">
             {head.map((h) => <th key={h} className="py-3 pr-4 font-semibold whitespace-nowrap">{h}</th>)}
@@ -178,7 +219,7 @@ export function Toaster() {
   }, [t]);
   if (!t) return null;
   return (
-    <div role="status" className={`fixed bottom-6 left-1/2 -translate-x-1/2 z-[60] px-5 py-3 rounded-full text-sm font-semibold shadow-2xl border ${t.tone === 'ok' ? 'bg-p2 border-lime/40 text-ink' : 'bg-rose-950 border-rose-400/40 text-rose-100'}`}>
+    <div role="status" className={`fixed bottom-[max(1.5rem,env(safe-area-inset-bottom))] left-1/2 max-w-[calc(100vw-2rem)] -translate-x-1/2 z-[60] px-5 py-3 rounded-full text-sm font-semibold shadow-[var(--shadow)] border ${t.tone === 'ok' ? 'bg-p2 border-accent/40 text-ink' : 'bg-p2 border-bad/40 text-bad'}`}>
       {t.msg}
     </div>
   );

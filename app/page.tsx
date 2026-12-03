@@ -2,10 +2,11 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, Inbox, Truck } from 'lucide-react';
 import { useApi, useSession } from '@/lib/session';
 import { when, xaf } from '@/lib/format';
-import { Card, Empty, ErrorNote, PageHeader, Spinner, StageBadge, Stat } from '@/components/ui';
+import { Card, Empty, ErrorNote, PageHeader, SectionTitle, SkeletonRows, StageBadge, Stat } from '@/components/ui';
+import { CollectCell, PickupCode } from '@/components/JobCash';
 import JobDrawer from '@/components/JobDrawer';
 
 export default function ControlTower() {
@@ -36,20 +37,17 @@ export default function ControlTower() {
 
       <div className="grid lg:grid-cols-2 gap-6">
         <Card>
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="font-extrabold">Offers waiting</h2>
-            <Link href="/jobs" className="text-sm text-lime font-semibold flex items-center gap-1">All jobs <ArrowRight className="w-4 h-4" /></Link>
-          </div>
+          <SectionTitle hint="Accept before the countdown ends" action={<Link href="/jobs" className="text-sm text-accent font-semibold flex items-center gap-1">All jobs <ArrowRight className="w-4 h-4" /></Link>}>Offers waiting</SectionTitle>
           <ErrorNote error={inbox.error} onRetry={inbox.reload} />
-          {inbox.loading && !inbox.data ? <Spinner /> : (inbox.data?.items.length ?? 0) === 0 ? <Empty title="No offers right now">New jobs from Mambanda appear here.</Empty> : (
+          {inbox.loading && !inbox.data ? <SkeletonRows rows={3} /> : (inbox.data?.items.length ?? 0) === 0 ? <Empty icon={Inbox} title="No offers right now">New jobs from Mambanda appear here, with the price and the cash to collect.</Empty> : (
             <ul className="divide-y divide-line">
               {inbox.data!.items.map((o) => (
                 <li key={o.id}><button onClick={() => setOpen(o.shipping_request_id)} className="w-full text-left py-3 flex items-center gap-3 hover:bg-p2/50 rounded-xl px-2">
                   <div className="flex-1 min-w-0">
                     <p className="font-bold text-sm">{o.job?.reference} · {o.job?.from_location} → {o.job?.to_location}</p>
-                    <p className="text-xs text-mute">{o.job?.item_title} · collect {xaf(o.job?.amount_to_collect_cents)} · expires {when(o.expires_at).replace(' ago', '')}</p>
+                    <p className="text-xs text-mute">{o.job?.item_title ?? 'Parcel'} · expires {when(o.expires_at).replace(' ago', '')}</p>
                   </div>
-                  <span className="font-extrabold text-lime text-sm">{xaf(o.job?.quoted_total_cents)}</span>
+                  <span className="text-right"><span className="block font-extrabold text-sm tabular">{xaf(o.job?.quoted_total_cents)}</span><span className="block text-[11px] text-mute">your fee</span></span>
                 </button></li>
               ))}
             </ul>
@@ -57,17 +55,18 @@ export default function ControlTower() {
         </Card>
 
         <Card>
-          <h2 className="font-extrabold mb-4">On the road</h2>
+          <SectionTitle hint="Cash to collect and pickup codes at a glance">On the road</SectionTitle>
           <ErrorNote error={jobs.error} onRetry={jobs.reload} />
-          {jobs.loading && !jobs.data ? <Spinner /> : (jobs.data?.items.length ?? 0) === 0 ? <Empty title="Nothing in progress" /> : (
+          {jobs.loading && !jobs.data ? <SkeletonRows rows={3} /> : (jobs.data?.items.length ?? 0) === 0 ? <Empty icon={Truck} title="Nothing in progress">Accepted jobs show here until delivered.</Empty> : (
             <ul className="divide-y divide-line">
               {jobs.data!.items.filter((j) => j.stage !== 'offered').map((j) => (
                 <li key={j.id}><button onClick={() => setOpen(j.id)} className="w-full text-left py-3 flex items-center gap-3 hover:bg-p2/50 rounded-xl px-2">
                   <div className="flex-1 min-w-0">
                     <p className="font-bold text-sm">{j.reference} · {j.to_location}</p>
                     <p className="text-xs text-mute">{j.contact_name ?? 'Buyer'} · {when(j.updated_at)}</p>
+                    <div className="mt-1"><CollectCell job={j} /></div>
                   </div>
-                  <StageBadge stage={j.stage} />
+                  <div className="flex flex-col items-end gap-1"><StageBadge stage={j.stage} /><PickupCode job={j} compact /></div>
                 </button></li>
               ))}
             </ul>

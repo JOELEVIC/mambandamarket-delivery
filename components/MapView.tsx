@@ -8,6 +8,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import type { Map as MlMap, GeoJSONSource, MapLayerMouseEvent } from 'maplibre-gl';
+import { useTheme } from '@/lib/theme';
 
 export type MapPoint = {
   id: string;
@@ -21,7 +22,12 @@ export type MapPoint = {
 
 export type MapHub = { id: string; name: string; lat: number; lng: number };
 
-const STYLE = process.env.NEXT_PUBLIC_MAP_STYLE_URL || 'https://tiles.openfreemap.org/styles/dark';
+// One basemap per theme; the dots keep their colours, outlines follow the theme.
+const STYLE = {
+  dark: process.env.NEXT_PUBLIC_MAP_STYLE_URL || 'https://tiles.openfreemap.org/styles/dark',
+  light: process.env.NEXT_PUBLIC_MAP_STYLE_URL_LIGHT || 'https://tiles.openfreemap.org/styles/positron',
+};
+const INK = { dark: { ink: '#f4f6ef', bg: '#07080f' }, light: { ink: '#12141c', bg: '#ffffff' } };
 const DOUALA: [number, number] = [9.73, 4.05];
 
 function toGeo(points: MapPoint[]) {
@@ -51,15 +57,17 @@ export default function MapView({
   const map = useRef<MlMap | null>(null);
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
+  const theme = useTheme();
   const onSelectRef = useRef(onSelect);
   useEffect(() => { onSelectRef.current = onSelect; }, [onSelect]);
 
   useEffect(() => {
     let dead = false;
     let m: MlMap | null = null;
+    const c = INK[theme];
     void import('maplibre-gl').then(({ default: ml }) => {
       if (dead || !box.current) return;
-      m = new ml.Map({ container: box.current, style: STYLE, center: DOUALA, zoom: 11, attributionControl: { compact: true } });
+      m = new ml.Map({ container: box.current, style: STYLE[theme], center: DOUALA, zoom: 11, attributionControl: { compact: true } });
       m.addControl(new ml.NavigationControl({ showCompass: false }), 'top-right');
       m.on('error', (e) => { if (String(e?.error?.message ?? '').includes('style')) setFailed(true); });
       // style.load, not load: 'load' waits for every tile, which on a slow line is seconds.
@@ -72,19 +80,19 @@ export default function MapView({
           paint: {
             'circle-color': ['get', 'color'],
             'circle-radius': ['interpolate', ['linear'], ['zoom'], 9, ['*', ['get', 'size'], 0.5], 12, ['get', 'size'], 15, ['*', ['get', 'size'], 1.8]],
-            'circle-stroke-color': '#07080f',
+            'circle-stroke-color': c.bg,
             'circle-stroke-width': 1,
             'circle-opacity': 0.9,
           },
         });
         m.addLayer({
           id: 'pts-sel', type: 'circle', source: 'pts', filter: ['==', ['get', 'id'], ''],
-          paint: { 'circle-color': 'rgba(0,0,0,0)', 'circle-radius': 14, 'circle-stroke-color': '#f4f6ef', 'circle-stroke-width': 2 },
+          paint: { 'circle-color': 'rgba(0,0,0,0)', 'circle-radius': 14, 'circle-stroke-color': c.ink, 'circle-stroke-width': 2 },
         });
         m.addLayer({
           id: 'pts-label', type: 'symbol', source: 'pts', minzoom: 12.5,
           layout: { 'text-field': ['get', 'label'], 'text-size': 11, 'text-offset': [0, 1.2], 'text-anchor': 'top', 'text-optional': true },
-          paint: { 'text-color': '#f4f6ef', 'text-halo-color': '#07080f', 'text-halo-width': 1.2 },
+          paint: { 'text-color': c.ink, 'text-halo-color': c.bg, 'text-halo-width': 1.2 },
         });
         m.addLayer({
           id: 'hubs', type: 'circle', source: 'hubs',
@@ -97,8 +105,9 @@ export default function MapView({
         setReady(true);
       });
     }).catch(() => setFailed(true));
-    return () => { dead = true; m?.remove(); map.current = null; };
-  }, []);
+    return () => { dead = true; m?.remove(); map.current = null; setReady(false); };
+    // A new basemap when the theme changes: rebuild, the data effects re-run on `ready`.
+  }, [theme]);
 
   useEffect(() => {
     const m = map.current;
