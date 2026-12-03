@@ -9,6 +9,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import type { Map as MlMap, GeoJSONSource, MapLayerMouseEvent } from 'maplibre-gl';
 import { useTheme } from '@/lib/theme';
+import { DOUALA, MAP_STYLE } from '@/lib/mapcache';
 
 export type MapPoint = {
   id: string;
@@ -22,13 +23,10 @@ export type MapPoint = {
 
 export type MapHub = { id: string; name: string; lat: number; lng: number };
 
-// One basemap per theme; the dots keep their colours, outlines follow the theme.
-const STYLE = {
-  dark: process.env.NEXT_PUBLIC_MAP_STYLE_URL || 'https://tiles.openfreemap.org/styles/dark',
-  light: process.env.NEXT_PUBLIC_MAP_STYLE_URL_LIGHT || 'https://tiles.openfreemap.org/styles/positron',
-};
+// One basemap per theme (lib/mapcache.ts keeps them on the device); the dots
+// keep their colours, outlines follow the theme.
+const STYLE = MAP_STYLE;
 const INK = { dark: { ink: '#f4f6ef', bg: '#07080f' }, light: { ink: '#12141c', bg: '#ffffff' } };
-const DOUALA: [number, number] = [9.73, 4.05];
 
 function toGeo(points: MapPoint[]) {
   return {

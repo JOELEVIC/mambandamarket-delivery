@@ -5,6 +5,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { activeCarrier, ApiError, embedToken, get, supabase } from './api';
+import { forgetRemembered, prewarmMap, remember, remembered } from './mapcache';
 
 export type Me = {
   user: { id: string; email: string | null };
@@ -95,6 +96,15 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     if (status === 'signed_out' && !isPublic) router.replace(`/login?next=${encodeURIComponent(pathname)}`);
   }, [status, isPublic, pathname, router]);
 
+  // Signed in on the portal itself (not inside a partner's app): get the map
+  // ready on this device. Signed out: forget what was remembered.
+  useEffect(() => {
+    if (status === 'ready' && me?.via === 'session') {
+      prewarmMap(document.documentElement.dataset.theme === 'light' ? 'light' : 'dark');
+    }
+    if (status === 'signed_out') void forgetRemembered();
+  }, [status, me?.via]);
+
   const value = useMemo<Ctx>(() => ({
     status,
     me,
@@ -110,6 +120,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     signOut: async () => {
       activeCarrier.set(null);
       embedToken.set(null);
+      await forgetRemembered();
       await supabase().auth.signOut();
       setMe(null);
       setStatus('signed_out');
@@ -126,25 +137,43 @@ export function useSession(): Ctx {
   return c;
 }
 
-/** Fetch-on-mount with reload; re-runs when the active carrier changes. */
-export function useApi<T = any>(path: string | null) {
+/**
+ * Fetch-on-mount with reload; re-runs when the active carrier changes.
+ * With `keep`, the last answer this device saw (for this person and carrier)
+ * is shown at once and replaced when the fresh one arrives.
+ */
+export function useApi<T = any>(path: string | null, opts: { keep?: boolean } = {}) {
   const { me } = useSession();
   const carrierId = me?.active_carrier.carrier_id;
-  const [data, setData] = useState<T | null>(null);
+  const scope = opts.keep && me?.via === 'session' && carrierId ? `${me.user.id}:${carrierId}` : null;
+  // Tagged with whose answer it is, so a carrier switch never shows the last one's.
+  const [held, setHeld] = useState<{ s: string | null; v: T | null }>({ s: scope, v: null });
+  const data = held.s === scope ? held.v : null;
+  const setData = useCallback((v: T | null | ((prev: T | null) => T | null)) => {
+    setHeld((h) => ({ s: scope, v: typeof v === 'function' ? (v as (p: T | null) => T | null)(h.s === scope ? h.v : null) : v }));
+  }, [scope]);
   const [error, setError] = useState<ApiError | null>(null);
   const [loading, setLoading] = useState(!!path);
   const reload = useCallback(async () => {
     if (!path) return;
     setLoading(true);
+    let done = false;
+    if (scope) {
+      void remembered<T>(scope, path).then((kept) => { if (kept && !done) setData((prev) => prev ?? kept); });
+    }
     try {
-      setData(await get<T>(path));
+      const fresh = await get<T>(path);
+      done = true;
+      setData(fresh);
+      if (scope) void remember(scope, path, fresh);
       setError(null);
     } catch (e) {
       setError(e as ApiError);
     } finally {
+      done = true;
       setLoading(false);
     }
-  }, [path]);
+  }, [path, scope, setData]);
   useEffect(() => {
     void reload();
   }, [reload, carrierId]);

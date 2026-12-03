@@ -85,7 +85,7 @@ function PlacePanel({ p, parentName, inheritedFrom, onDone, manage }: { p: Place
 
 function MyMap() {
   const { can } = useSession();
-  const map = useApi<MapData>('/carrier/map?kinds=district,quarter,sub_quarter');
+  const map = useApi<MapData>('/carrier/map?kinds=district,quarter,sub_quarter', { keep: true });
   const [status, setStatus] = useState<Status | 'all' | 'demand'>('all');
   const [kind, setKind] = useState<string>('all');
   const [q, setQ] = useState('');
