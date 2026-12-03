@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guide d’intégration · Mambanda Delivery</title>
+<link rel="stylesheet" href="../pack.css">
+</head>
+<body>
+<header class="doc">
+  <span class="lang"><a href="../en/03-integration-guide.html">English</a> · Français</span>
+  <div class="brand"><span class="mark">🚚</span>Mambanda<span class="sub">Delivery</span></div>
+  <h1>Guide d’intégration</h1>
+  <p class="meta">Dossier d’accueil · document 3 sur 5 · pour les gérants et votre informaticien · décembre 2026</p>
+</header>
+
+<div class="callout">La plupart des transporteurs n’ont besoin que du <b>portail et de l’appli livreur</b> (sections 1–2). Lisez les sections 3–6 si vous utilisez votre propre logiciel de dispatch et voulez qu’il reçoive les courses Mambanda automatiquement.</div>
+
+<h2>1. Le portail — delivery.mambandamarket.com</h2>
+<p>Connectez-vous avec l’adresse email de votre compte (mot de passe, ou lien envoyé par Mambanda). Fonctionne sur ordinateur et sur téléphone, en mode clair ou sombre.</p>
+<table>
+<tr><th>Page</th><th>Ce que vous y faites</th></tr>
+<tr><td>Tour de contrôle</td><td>Offres en attente, courses en route avec le montant à encaisser et les codes de retrait, livreurs en service, ce que vous devez.</td></tr>
+<tr><td>Courses</td><td>Accepter ou refuser les offres, assigner les livreurs, faire avancer les courses, débloquer un code, courses de test.</td></tr>
+<tr><td>Flotte et livreurs</td><td>Ajouter des livreurs, envoyer les codes d’invitation, fixer le plafond d’espèces, voir l’argent détenu.</td></tr>
+<tr><td>Ma carte</td><td>Votre couverture sur la carte Mambanda (Douala, Buea) : tarifé, hérité, exclu, non couvert ; suggestions à accepter.</td></tr>
+<tr><td>Couverture et tarifs</td><td>Trajets et prix sur la carte, <b>Vérifier un prix</b> (ce que voit le client), Vitesses, Dépôts, Zones, Règles.</td></tr>
+<tr><td>Clients</td><td>Remises pour les boutiques régulières ; vendeurs qui vous ont choisi comme livreur.</td></tr>
+<tr><td>Argent</td><td>Encaissements, reversements (Payer par MoMo), relevés à accepter ou contester, export CSV.</td></tr>
+<tr><td>Équipe</td><td>Inviter le personnel avec un rôle.</td></tr>
+<tr><td>Développeurs</td><td>Clés d’API, webhooks, applications (sections 3–6).</td></tr>
+<tr><td>Entreprise</td><td>Profil, logo, compte de paiement, documents.</td></tr>
+</table>
+<h3>Rôles</h3>
+<table>
+<tr><th>Rôle</th><th>Peut</th></tr>
+<tr><td>Propriétaire</td><td>Tout, y compris nommer propriétaires et gérants.</td></tr>
+<tr><td>Gérant</td><td>Tout sauf les paiements financiers et la nomination de propriétaires.</td></tr>
+<tr><td>Dispatcher</td><td>Courses, livreurs, lecture des tarifs.</td></tr>
+<tr><td>Finance</td><td>Argent, reversements, confirmation des remises des livreurs.</td></tr>
+<tr><td>Agent de dépôt</td><td>Scanner les courses, confirmer les remises des livreurs.</td></tr>
+<tr><td>Livreur</td><td>Ses propres livraisons (appli ou page « Mes livraisons » du portail).</td></tr>
+<tr><td>Lecteur</td><td>Lecture seule.</td></tr>
+</table>
+
+<h2>2. L’appli livreur</h2>
+<p>Les livreurs installent <b>Mambanda Delivery</b>, touchent « J’ai un code d’invitation » et saisissent le code de 8 caractères envoyé depuis Flotte (ex. <code>K7PX-M2QR</code>, valable 7 jours). L’appli affiche leurs courses, le code de retrait, le montant à encaisser, prend le code du client et fonctionne hors ligne (elle se synchronise au retour du réseau). Sans l’appli, le livreur peut utiliser la page « Mes livraisons » du portail.</p>
+
+<h2>3. API partenaire — les bases</h2>
+<table>
+<tr><th>Élément</th><th>Valeur</th></tr>
+<tr><td>URL de base</td><td><code>https://api.mambandamarket.com/partner/v1</code></td></tr>
+<tr><td>Authentification</td><td>En-tête <code>X-Api-Key: mk_live_…</code> ou <code>mk_test_…</code>. Créez les clés dans Développeurs → Clés d’API ; la clé complète n’est affichée qu’une fois.</td></tr>
+<tr><td>Environnements</td><td>Une <b>clé de test</b> ne voit que les courses de test (<code>env = test</code>) ; rien de ce qu’elle fait ne déplace d’argent ni n’apparaît sur un relevé. Une <b>clé réelle</b> voit les vraies courses.</td></tr>
+<tr><td>Portées</td><td><code>jobs.read</code>, <code>jobs.write</code>, <code>riders.write</code>, <code>rates.read</code>, <code>rates.write</code>, <code>finance.read</code>, <code>finance.write</code>, <code>embed</code>. Ne donnez à chaque clé que le nécessaire.</td></tr>
+<tr><td>Format</td><td>JSON en entrée et en sortie. Montants en FCFA entiers (les champs finissent par <code>_cents</code> pour des raisons historiques : <code>1500</code> = 1 500 FCFA). Dates ISO 8601.</td></tr>
+<tr><td>Réessais</td><td>Envoyez <code>Idempotency-Key: &lt;uuid&gt;</code> sur les POST ; un réessai renvoie la première réponse. Faire avancer une course deux fois renvoie <code>409 illegal_transition</code>.</td></tr>
+<tr><td>Erreurs</td><td><code>{"error": {"code": "…", "message": "…"}}</code> avec le statut HTTP. La course d’un autre transporteur est toujours <code>404</code>.</td></tr>
+</table>
+<div class="callout"><b>Ce que l’API ne vous donne jamais :</b> le code de livraison à 6 chiffres du client. Votre livreur saisit ce que le client lui lit, vous l’envoyez à <code>/deliver</code> ; Mambanda le vérifie. Les noms et téléphones des clients sont masqués sur les offres et à nouveau 7 jours après la fin d’une course.</div>
+
+<h2>4. Points d’accès</h2>
+<table>
+<tr><th>Méthode et chemin</th><th>Portée</th><th>Rôle</th></tr>
+<tr><td><code>GET /me</code></td><td>—</td><td>Votre entreprise, l’environnement et les portées de la clé.</td></tr>
+<tr><td><code>GET /jobs?status=offered|active|done&amp;updated_since=</code></td><td>jobs.read</td><td>Offres en attente (avec <code>offer_expires_at</code>), courses en cours ou terminées (200 plus récentes).</td></tr>
+<tr><td><code>GET /jobs/:id</code></td><td>jobs.read</td><td>Une course et ses événements.</td></tr>
+<tr><td><code>POST /jobs/:id/accept</code></td><td>jobs.write</td><td>Accepter une offre.</td></tr>
+<tr><td><code>POST /jobs/:id/decline</code></td><td>jobs.write</td><td>Refuser, <code>{"reason"}</code> facultatif.</td></tr>
+<tr><td><code>POST /jobs/:id/assign</code></td><td>jobs.write + riders.write</td><td><code>{"rider": {"external_ref", "name", "phone", "vehicle_type"}}</code>. Votre livreur est recopié chez Mambanda pour les plafonds et le suivi.</td></tr>
+<tr><td><code>POST /jobs/:id/events</code></td><td>jobs.write</td><td><code>{"stage": "picked_up|at_hub|out_for_delivery|returning|returned|lost|damaged", "note", "lat", "lng", "happened_at"}</code></td></tr>
+<tr><td><code>POST /jobs/:id/location</code></td><td>jobs.write</td><td><code>{"lat", "lng"}</code> — position du livreur pour la carte du client.</td></tr>
+<tr><td><code>POST /jobs/:id/deliver</code></td><td>jobs.write</td><td><code>{"code": "123456", "recipient_name", "lat", "lng", "happened_at"}</code>. Cinq codes faux bloquent la course.</td></tr>
+<tr><td><code>POST /jobs/:id/fail</code></td><td>jobs.write</td><td><code>{"reason": "no_answer|address_not_found|refused|no_cash|reschedule|unsafe|other", "note"}</code></td></tr>
+<tr><td><code>GET /rates</code> · <code>PUT /rates/:id</code></td><td>rates.read / rates.write</td><td>Lire ou remplacer les trajets d’une grille.</td></tr>
+<tr><td><code>GET /cod</code></td><td>finance.read</td><td>Ce que vous devez, ancienneté, espèces chez les livreurs.</td></tr>
+<tr><td><code>POST /remittances</code></td><td>finance.write</td><td>Déclarer un virement à Mambanda.</td></tr>
+<tr><td><code>GET /settlements</code></td><td>finance.read</td><td>Vos relevés.</td></tr>
+<tr><td><code>POST /test/jobs</code></td><td>clé de test seulement</td><td>Crée une course et une offre de test, et renvoie <code>test_delivery_code</code> pour automatiser tout le parcours.</td></tr>
+<tr><td><code>POST /embed-sessions</code></td><td>embed</td><td>Ouvre un écran Mambanda dans votre propre appli (WebView) pour un utilisateur.</td></tr>
+</table>
+<h3>Champs utiles d’une course</h3>
+<p><code>reference</code>, <code>stage</code>, <code>from_location</code>, <code>to_location</code>, <code>pickup_address</code>, <code>pickup_phone</code>, <code>contact_name</code>, <code>contact_phone</code>, <code>delivery_address</code>, <code>quoted_total_cents</code> (vos frais), <code>amount_to_collect_cents</code> (à encaisser à la porte), <code>cod_amount_cents</code> (prix de l’article, quand le client le paie à la livraison), <code>cod_fee_cents</code>, <code>item_payment</code> (<code>door</code> ou <code>direct</code>), <code>pickup_code</code> (4 chiffres, après acceptation), <code>delivery_fee_payer</code>, <code>details_hidden</code>.</p>
+
+<h3>Essayer dans le bac à sable</h3>
+<pre>curl -X POST https://api.mambandamarket.com/partner/v1/test/jobs \
+  -H "X-Api-Key: mk_test_…" -H "Content-Type: application/json" -d '{}'
+# → {"shipment_id":"…","reference":"TEST-…","offer_id":"…","test_delivery_code":"483920"}
+
+curl -X POST https://api.mambandamarket.com/partner/v1/jobs/SHIPMENT_ID/accept -H "X-Api-Key: mk_test_…"
+curl -X POST …/jobs/SHIPMENT_ID/assign  -H "X-Api-Key: mk_test_…" -H "Content-Type: application/json" \
+  -d '{"rider":{"external_ref":"R-12","name":"Junior","phone":"+237677000000","vehicle_type":"bike"}}'
+curl -X POST …/jobs/SHIPMENT_ID/events  -d '{"stage":"picked_up"}'        …
+curl -X POST …/jobs/SHIPMENT_ID/events  -d '{"stage":"out_for_delivery"}' …
+curl -X POST …/jobs/SHIPMENT_ID/deliver -d '{"code":"483920"}'            …</pre>
+
+<h2>5. Webhooks</h2>
+<p>Ajoutez une adresse HTTPS dans Développeurs → Webhooks et choisissez les événements. Mambanda envoie du JSON en POST et réessaie après 1 min, 5 min, 30 min, 2 h et 12 h ; ensuite l’événement est mis de côté et peut être rejoué depuis le portail. Répondez <code>2xx</code> vite et traitez ensuite.</p>
+<table>
+<tr><th>Événements</th></tr>
+<tr><td><code>offer.created</code> · <code>offer.expired</code> · <code>offer.withdrawn</code> · <code>shipment.updated</code> · <code>shipment.cancelled</code> · <code>delivery.completed</code> · <code>delivery.failed</code> · <code>cod.collected</code> · <code>remittance.confirmed</code> · <code>remittance.rejected</code> · <code>settlement.issued</code> · <code>settlement.paid</code> · <code>carrier.status_changed</code></td></tr>
+</table>
+<table>
+<tr><th>En-tête</th><th>Sens</th></tr>
+<tr><td><code>X-Mambanda-Event</code></td><td>Nom de l’événement.</td></tr>
+<tr><td><code>X-Mambanda-Delivery</code></td><td>Identifiant unique. Conservez-le ; ignorez un doublon.</td></tr>
+<tr><td><code>X-Mambanda-Signature</code></td><td><code>t=&lt;secondes unix&gt;,v1=&lt;HMAC-SHA256 hex de "t.corps" avec votre secret de webhook&gt;</code></td></tr>
+</table>
+<h3>Vérifier la signature (Node.js)</h3>
+<pre>import { createHmac, timingSafeEqual } from 'node:crypto';
+
+function verify(secret, rawBody, header) {
+  const { t, v1 } = Object.fromEntries(header.split(',').map((p) => p.split('=')));
+  if (Math.abs(Date.now() / 1000 - Number(t)) > 300) return false; // 5 min
+  const mac = createHmac('sha256', secret).update(`${t}.${rawBody}`).digest('hex');
+  return timingSafeEqual(Buffer.from(mac), Buffer.from(v1));
+}</pre>
+
+<h2>6. Passer en réel</h2>
+<ul class="check">
+  <li>Faites tout le parcours de test (accepter → assigner → enlevé → en livraison → livré, et une tentative échouée) avec une clé <code>mk_test_</code>.</li>
+  <li>Votre webhook répond en moins de 5 s et vérifie les signatures.</li>
+  <li>Créez une clé <code>mk_live_</code> avec le moins de portées possible ; gardez-la sur votre serveur, jamais dans une appli mobile ou une page web.</li>
+  <li>Indiquez au support Mambanda la date de bascule pour que nous suivions vos premières courses avec vous.</li>
+  <li>Révoquez les clés au départ de quelqu’un qui les connaissait.</li>
+</ul>
+<p class="small">Questions techniques : <span class="fill">[developers@mambandamarket.com]</span>. Référence complète : la page Développeurs du portail.</p>
+
+<footer class="doc"><span>Mambanda Delivery · Guide d’intégration</span><span>api.mambandamarket.com/partner/v1</span></footer>
+</body>
+</html>

@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Integration Guide · Mambanda Delivery</title>
+<link rel="stylesheet" href="../pack.css">
+</head>
+<body>
+<header class="doc">
+  <span class="lang">English · <a href="../fr/03-guide-integration.html">Français</a></span>
+  <div class="brand"><span class="mark">🚚</span>Mambanda<span class="sub">Delivery</span></div>
+  <h1>Integration Guide</h1>
+  <p class="meta">Onboarding pack · document 3 of 5 · for owners and your IT person · December 2026</p>
+</header>
+
+<div class="callout">Most carriers need only <b>the portal and the rider app</b> (sections 1–2). Read sections 3–6 if you run your own dispatch software and want it to receive Mambanda jobs automatically.</div>
+
+<h2>1. The portal — delivery.mambandamarket.com</h2>
+<p>Sign in with the email address your account was created with (password, or the link Mambanda emails you). Works on a computer and on a phone, in light or dark mode.</p>
+<table>
+<tr><th>Page</th><th>What you do there</th></tr>
+<tr><td>Control Tower</td><td>Offers waiting, jobs on the road with the cash to collect and pickup codes, riders on duty, what you owe.</td></tr>
+<tr><td>Jobs</td><td>Accept or decline offers, assign riders, move jobs along, unlock a delivery code, sandbox jobs.</td></tr>
+<tr><td>Fleet &amp; Riders</td><td>Add riders, send invite codes, set each rider's cash limit, see cash held.</td></tr>
+<tr><td>My map</td><td>Your coverage on Mambanda's map (Douala, Buea): priced, inherited, excluded, not covered; suggestions to accept.</td></tr>
+<tr><td>Coverage &amp; Tariffs</td><td>Routes and prices on the map, <b>Check a price</b> (what a buyer sees), Speeds, Hubs, Zones, Policies.</td></tr>
+<tr><td>Clients</td><td>Discounts for regular shops; sellers who chose you as their courier.</td></tr>
+<tr><td>Money</td><td>Cash collected, remittances (Pay by MoMo), statements to agree or dispute, CSV export.</td></tr>
+<tr><td>Team</td><td>Invite staff with a role.</td></tr>
+<tr><td>Developers</td><td>API keys, webhooks, apps (sections 3–6).</td></tr>
+<tr><td>Company</td><td>Profile, logo, payout account, documents.</td></tr>
+</table>
+<h3>Roles</h3>
+<table>
+<tr><th>Role</th><th>Can</th></tr>
+<tr><td>Owner</td><td>Everything, including making owners and managers.</td></tr>
+<tr><td>Manager</td><td>Everything except finance payments and making owners.</td></tr>
+<tr><td>Dispatcher</td><td>Jobs, riders, read tariffs.</td></tr>
+<tr><td>Finance</td><td>Money, remittances, confirm rider hand-ins.</td></tr>
+<tr><td>Hub agent</td><td>Scan jobs, confirm rider hand-ins.</td></tr>
+<tr><td>Rider</td><td>Their own deliveries only (app or portal "My deliveries").</td></tr>
+<tr><td>Viewer</td><td>Read only.</td></tr>
+</table>
+
+<h2>2. The rider app</h2>
+<p>Riders install <b>Mambanda Delivery</b>, tap "I have an invite code" and type the 8-character code you send them from Fleet (e.g. <code>K7PX-M2QR</code>, valid 7 days). The app shows their jobs, the pickup code, the cash to collect, takes the buyer's code and works offline (it syncs when the signal returns). On a phone without the app, riders can use the portal's "My deliveries" page.</p>
+
+<h2>3. Partner API — basics</h2>
+<table>
+<tr><th>Item</th><th>Value</th></tr>
+<tr><td>Base URL</td><td><code>https://api.mambandamarket.com/partner/v1</code></td></tr>
+<tr><td>Authentication</td><td>Header <code>X-Api-Key: mk_live_…</code> or <code>mk_test_…</code>. Create keys in Developers → API keys; the full key is shown once.</td></tr>
+<tr><td>Environments</td><td>A <b>test key</b> sees only sandbox jobs (<code>env = test</code>); nothing it does moves money or appears on a statement. A <b>live key</b> sees real jobs.</td></tr>
+<tr><td>Scopes</td><td><code>jobs.read</code>, <code>jobs.write</code>, <code>riders.write</code>, <code>rates.read</code>, <code>rates.write</code>, <code>finance.read</code>, <code>finance.write</code>, <code>embed</code>. Give each key only what it needs.</td></tr>
+<tr><td>Format</td><td>JSON in and out. Amounts in FCFA as integers (fields end in <code>_cents</code> for historical reasons: <code>1500</code> = 1 500 FCFA). Times ISO 8601.</td></tr>
+<tr><td>Retries</td><td>Send <code>Idempotency-Key: &lt;uuid&gt;</code> on POSTs; a retry returns the first answer. Moving a job twice returns <code>409 illegal_transition</code>.</td></tr>
+<tr><td>Errors</td><td><code>{"error": {"code": "…", "message": "…"}}</code> with the HTTP status. A job of another carrier is always <code>404</code>.</td></tr>
+</table>
+<div class="callout"><b>What the API never gives you:</b> the buyer's 6-digit delivery code. Your rider types what the buyer reads out, and you send it to <code>/deliver</code>; Mambanda checks it. Buyer names and phones are hidden on offers and masked again 7 days after a job ends.</div>
+
+<h2>4. Endpoints</h2>
+<table>
+<tr><th>Method and path</th><th>Scope</th><th>Does</th></tr>
+<tr><td><code>GET /me</code></td><td>—</td><td>Your company and this key's env and scopes.</td></tr>
+<tr><td><code>GET /jobs?status=offered|active|done&amp;updated_since=</code></td><td>jobs.read</td><td>Offers waiting (with <code>offer_expires_at</code>), jobs in progress, or finished (200 most recent).</td></tr>
+<tr><td><code>GET /jobs/:id</code></td><td>jobs.read</td><td>One job and its events.</td></tr>
+<tr><td><code>POST /jobs/:id/accept</code></td><td>jobs.write</td><td>Accept an offer.</td></tr>
+<tr><td><code>POST /jobs/:id/decline</code></td><td>jobs.write</td><td>Decline, optional <code>{"reason"}</code>.</td></tr>
+<tr><td><code>POST /jobs/:id/assign</code></td><td>jobs.write + riders.write</td><td><code>{"rider": {"external_ref", "name", "phone", "vehicle_type"}}</code>. Your rider is mirrored on Mambanda so cash limits and tracking work.</td></tr>
+<tr><td><code>POST /jobs/:id/events</code></td><td>jobs.write</td><td><code>{"stage": "picked_up|at_hub|out_for_delivery|returning|returned|lost|damaged", "note", "lat", "lng", "happened_at"}</code></td></tr>
+<tr><td><code>POST /jobs/:id/location</code></td><td>jobs.write</td><td><code>{"lat", "lng"}</code> — rider position for the buyer's live map.</td></tr>
+<tr><td><code>POST /jobs/:id/deliver</code></td><td>jobs.write</td><td><code>{"code": "123456", "recipient_name", "lat", "lng", "happened_at"}</code>. Five wrong codes lock the job.</td></tr>
+<tr><td><code>POST /jobs/:id/fail</code></td><td>jobs.write</td><td><code>{"reason": "no_answer|address_not_found|refused|no_cash|reschedule|unsafe|other", "note"}</code></td></tr>
+<tr><td><code>GET /rates</code> · <code>PUT /rates/:id</code></td><td>rates.read / rates.write</td><td>Read or replace a tariff's routes.</td></tr>
+<tr><td><code>GET /cod</code></td><td>finance.read</td><td>What you owe, ageing, cash with riders.</td></tr>
+<tr><td><code>POST /remittances</code></td><td>finance.write</td><td>Declare a transfer to Mambanda.</td></tr>
+<tr><td><code>GET /settlements</code></td><td>finance.read</td><td>Your statements.</td></tr>
+<tr><td><code>POST /test/jobs</code></td><td>test key only</td><td>Creates a sandbox job and offer, and returns <code>test_delivery_code</code> so you can script the whole flow.</td></tr>
+<tr><td><code>POST /embed-sessions</code></td><td>embed</td><td>Opens a Mambanda screen inside your own app (WebView) for one user.</td></tr>
+</table>
+<h3>Fields on a job you will use</h3>
+<p><code>reference</code>, <code>stage</code>, <code>from_location</code>, <code>to_location</code>, <code>pickup_address</code>, <code>pickup_phone</code>, <code>contact_name</code>, <code>contact_phone</code>, <code>delivery_address</code>, <code>quoted_total_cents</code> (your fee), <code>amount_to_collect_cents</code> (cash at the door), <code>cod_amount_cents</code> (item cash, when the buyer pays the item at the door), <code>cod_fee_cents</code>, <code>item_payment</code> (<code>door</code> or <code>direct</code>), <code>pickup_code</code> (4 digits, once accepted), <code>delivery_fee_payer</code>, <code>details_hidden</code>.</p>
+
+<h3>Try it in the sandbox</h3>
+<pre>curl -X POST https://api.mambandamarket.com/partner/v1/test/jobs \
+  -H "X-Api-Key: mk_test_…" -H "Content-Type: application/json" -d '{}'
+# → {"shipment_id":"…","reference":"TEST-…","offer_id":"…","test_delivery_code":"483920"}
+
+curl -X POST https://api.mambandamarket.com/partner/v1/jobs/SHIPMENT_ID/accept -H "X-Api-Key: mk_test_…"
+curl -X POST …/jobs/SHIPMENT_ID/assign  -H "X-Api-Key: mk_test_…" -H "Content-Type: application/json" \
+  -d '{"rider":{"external_ref":"R-12","name":"Junior","phone":"+237677000000","vehicle_type":"bike"}}'
+curl -X POST …/jobs/SHIPMENT_ID/events  -d '{"stage":"picked_up"}'        …
+curl -X POST …/jobs/SHIPMENT_ID/events  -d '{"stage":"out_for_delivery"}' …
+curl -X POST …/jobs/SHIPMENT_ID/deliver -d '{"code":"483920"}'            …</pre>
+
+<h2>5. Webhooks</h2>
+<p>Add an HTTPS endpoint in Developers → Webhooks and choose events. Mambanda POSTs JSON and retries after 1 min, 5 min, 30 min, 2 h and 12 h; then the event is parked and can be replayed from the portal. Answer <code>2xx</code> quickly and do the work afterwards.</p>
+<table>
+<tr><th>Events</th></tr>
+<tr><td><code>offer.created</code> · <code>offer.expired</code> · <code>offer.withdrawn</code> · <code>shipment.updated</code> · <code>shipment.cancelled</code> · <code>delivery.completed</code> · <code>delivery.failed</code> · <code>cod.collected</code> · <code>remittance.confirmed</code> · <code>remittance.rejected</code> · <code>settlement.issued</code> · <code>settlement.paid</code> · <code>carrier.status_changed</code></td></tr>
+</table>
+<table>
+<tr><th>Header</th><th>Meaning</th></tr>
+<tr><td><code>X-Mambanda-Event</code></td><td>Event name.</td></tr>
+<tr><td><code>X-Mambanda-Delivery</code></td><td>Unique event id. Store it; ignore a repeat.</td></tr>
+<tr><td><code>X-Mambanda-Signature</code></td><td><code>t=&lt;unix seconds&gt;,v1=&lt;hex HMAC-SHA256 of "t.body" with your webhook secret&gt;</code></td></tr>
+</table>
+<h3>Verify the signature (Node.js)</h3>
+<pre>import { createHmac, timingSafeEqual } from 'node:crypto';
+
+function verify(secret, rawBody, header) {
+  const { t, v1 } = Object.fromEntries(header.split(',').map((p) => p.split('=')));
+  if (Math.abs(Date.now() / 1000 - Number(t)) > 300) return false; // 5 min
+  const mac = createHmac('sha256', secret).update(`${t}.${rawBody}`).digest('hex');
+  return timingSafeEqual(Buffer.from(mac), Buffer.from(v1));
+}</pre>
+
+<h2>6. Going live</h2>
+<ul class="check">
+  <li>Run the whole sandbox flow (accept → assign → picked up → out for delivery → deliver, and one failed attempt) with an <code>mk_test_</code> key.</li>
+  <li>Webhook endpoint answers in under 5 s and verifies signatures.</li>
+  <li>Create an <code>mk_live_</code> key with the fewest scopes; keep it on your server, never in a phone app or a web page.</li>
+  <li>Tell Mambanda support the date you switch, so we watch your first live jobs with you.</li>
+  <li>Revoke keys when someone who had them leaves.</li>
+</ul>
+<p class="small">Technical questions: <span class="fill">[developers@mambandamarket.com]</span>. Full reference: the Developers page in the portal.</p>
+
+<footer class="doc"><span>Mambanda Delivery · Integration Guide</span><span>api.mambandamarket.com/partner/v1</span></footer>
+</body>
+</html>

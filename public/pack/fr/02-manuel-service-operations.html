@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Manuel de service et d’opérations · Mambanda Delivery</title>
+<link rel="stylesheet" href="../pack.css">
+</head>
+<body>
+<header class="doc">
+  <span class="lang"><a href="../en/02-service-level-operations-manual.html">English</a> · Français</span>
+  <div class="brand"><span class="mark">🚚</span>Mambanda<span class="sub">Delivery</span></div>
+  <h1>Manuel de service et d’opérations</h1>
+  <p class="meta">Dossier d’accueil · document 2 sur 5 · annexe au contrat de partenariat · décembre 2026</p>
+</header>
+
+<div class="callout">Ce manuel s’adresse aux gérants, dispatchers, agents de dépôt et livreurs. Il décrit le déroulement d’une course sur Mambanda, ce que veut dire « à l’heure », le fonctionnement des codes et la conduite à tenir quand quelque chose se passe mal. Remettez aux livreurs les sections 3 à 7.</div>
+
+<h2>1. Une course du début à la fin</h2>
+<table>
+<tr><th>#</th><th>Étape</th><th>Qui</th><th>Où</th></tr>
+<tr><td>1</td><td>Un client vous choisit. Une <b>offre</b> arrive avec le trajet, vos frais et le montant à encaisser. Les coordonnées du client sont masquées.</td><td>Dispatcher</td><td>Portail → Courses, notification</td></tr>
+<tr><td>2</td><td><b>Acceptez</b> (ou refusez) avant la fin du compte à rebours (30 min par défaut). Les coordonnées apparaissent.</td><td>Dispatcher</td><td>Portail</td></tr>
+<tr><td>3</td><td><b>Assignez un livreur</b> disponible et sous son plafond d’espèces.</td><td>Dispatcher</td><td>Portail</td></tr>
+<tr><td>4</td><td><b>Enlèvement</b> : montrez le code de retrait à 4 chiffres, vérifiez l’article, touchez « J’ai le colis ».</td><td>Livreur</td><td>Appli</td></tr>
+<tr><td>5</td><td>Facultatif : dépôt au hub, puis « En livraison ». Le client reçoit alors son code de livraison.</td><td>Livreur / dépôt</td><td>Appli</td></tr>
+<tr><td>6</td><td><b>Livraison</b> : encaissez le montant affiché, saisissez le code à 6 chiffres du client.</td><td>Livreur</td><td>Appli</td></tr>
+<tr><td>7</td><td><b>Remise des espèces</b> le jour même ou le lendemain matin ; l’entreprise reverse à Mambanda sous 48 h.</td><td>Livreur, finance</td><td>Portail → Argent</td></tr>
+</table>
+
+<h2>2. Promesses de délai</h2>
+<p>Chaque vitesse définie dans <b>Couverture et tarifs → Vitesses</b> a un délai le plus court et le plus long, des horaires, une heure de dernière commande et des jours ouvrés. Le client ne voit jamais « 2–8 h » ; il voit la promesse calculée à partir de vos horaires :</p>
+<table>
+<tr><th>Commande passée</th><th>Vitesse : Standard 2–8 h, 8h–19h, dernière commande 14h, lun–sam</th></tr>
+<tr><td>Mardi 10h</td><td>« Aujourd’hui avant 18h »</td></tr>
+<tr><td>Mardi 15h30 (après la dernière commande)</td><td>« Demain avant 16h »</td></tr>
+<tr><td>Samedi 17h</td><td>« D’ici lundi »</td></tr>
+</table>
+<ul>
+  <li><b>À l’heure</b> = livré (code saisi) avant l’heure promise. Une tentative échouée avant l’heure promise parce que le client était absent compte comme à l’heure pour vous.</li>
+  <li>Fixez des délais tenables un mauvais jour, pas un bon jour. Utilisez <b>Vérifier un prix</b> pour voir exactement ce que voient les clients.</li>
+  <li>Les retards sont mesurés automatiquement et alimentent votre tableau de bord et les badges « le plus rapide » et « recommandé ».</li>
+</ul>
+
+<h2>3. Norme d’enlèvement</h2>
+<ol>
+  <li>Arrivez dans le créneau prévu ; appelez le vendeur si vous avez plus de 15 minutes de retard.</li>
+  <li><b>Montrez le code de retrait</b> (4 chiffres, dans l’appli). Le vendeur ne remet l’article qu’à un livreur qui le montre. Ne prenez jamais un article sans lui.</li>
+  <li>Vérifiez l’article par rapport à la course : intitulé, quantité, photos. S’il est différent, abîmé ou mal emballé, signalez-le dans l’appli (note + photo) avant de partir. Vous pouvez refuser des marchandises dangereuses ou interdites.</li>
+  <li><b>Ne payez jamais le vendeur et ne recevez jamais d’argent du vendeur</b> pour l’article. Quand le client paie à la livraison, c’est Mambanda qui paie la boutique.</li>
+  <li>Touchez « J’ai le colis » à la boutique, pas plus tard : cela démarre le suivi en direct du client.</li>
+</ol>
+
+<h2>4. Norme de livraison</h2>
+<ol>
+  <li>Appelez ou écrivez sur WhatsApp au client avant de partir ; confirmez le lieu et qu’il a l’argent.</li>
+  <li>À la porte, <b>encaissez d’abord le montant affiché dans l’appli</b>. Il peut comprendre le prix de l’article, la livraison et de petits frais d’encaissement ; l’appli affiche le détail.</li>
+  <li>Demandez ensuite le <b>code de livraison à 6 chiffres</b> du client et saisissez-le. Cinq erreurs le bloquent ; seul votre gérant ou le service Mambanda peut le débloquer. Ne demandez jamais le code au service Mambanda.</li>
+  <li>Pas de code, pas de livraison. Si le client paie les frais mais pas l’article, ce n’est pas une livraison : enregistrez une tentative échouée avec le motif « Pas d’argent ».</li>
+  <li>Soyez poli, ne demandez jamais d’argent en plus, n’ouvrez jamais le colis.</li>
+</ol>
+
+<h2>5. Tentatives échouées et retours</h2>
+<table>
+<tr><th>Motif dans l’appli</th><th>Que faire</th></tr>
+<tr><td>Client injoignable</td><td>Appelez deux fois, attendez 10 minutes sur place, puis enregistrez.</td></tr>
+<tr><td>Adresse introuvable</td><td>Appelez le client ; utilisez le repère et le point sur la carte. N’enregistrez qu’après avoir essayé.</td></tr>
+<tr><td>Colis refusé / pas d’argent</td><td>Enregistrez. Gardez le colis fermé.</td></tr>
+<tr><td>Demande un autre jour</td><td>Enregistrez et convenez du jour avec le client ; le dispatcher replanifie.</td></tr>
+<tr><td>Livraison dangereuse</td><td>Partez. Votre sécurité d’abord. Enregistrez et appelez votre dispatcher.</td></tr>
+</table>
+<ul>
+  <li>Après le nombre de tentatives fixé dans vos règles (2 par défaut), le colis retourne au vendeur (« En retour » → « Retourné »).</li>
+  <li>Le trajet retour est facturé au responsable : le vendeur (article erroné ou défectueux), le client (refus) ou le transporteur (son propre manquement, perte ou retard au-delà de la promesse).</li>
+  <li>Gardez les colis en retour en sécurité au dépôt jusqu’à leur remise au vendeur, puis marquez la course « Retourné ».</li>
+</ul>
+
+<h2>6. Gestion des espèces et remise quotidienne</h2>
+<ul>
+  <li>L’argent encaissé appartient à Mambanda (y compris le prix des articles pour les boutiques) jusqu’à son reversement. Gardez-le séparé de votre argent.</li>
+  <li>Chaque livreur a un <b>plafond d’espèces</b> fixé dans Flotte (nouveaux livreurs : 25 000 FCFA conseillés). Au-delà, il ne reçoit plus de courses avec encaissement avant d’avoir remis l’argent.</li>
+  <li><b>Remise quotidienne</b> : au dépôt (l’agent enregistre « Le livreur a remis l’argent »), ou par MoMo / Orange Money sur le numéro de l’entreprise avec la référence de transaction. Jamais sur un numéro personnel.</li>
+  <li>L’entreprise reverse à Mambanda <b>sous 48 heures</b> après la livraison (Argent → Payer par MoMo). Voir la Politique d’encaissement et de reversement.</li>
+  <li>Comptez les billets devant le client. Les manquants et faux billets sont aux risques du transporteur.</li>
+</ul>
+
+<h2>7. Incidents</h2>
+<table>
+<tr><th>Incident</th><th>Délai</th><th>Action</th></tr>
+<tr><td>Accident ou blessure</td><td>Immédiat</td><td>Sécurité et soins d’abord. Puis appelez votre dispatcher, qui prévient le support Mambanda.</td></tr>
+<tr><td>Colis perdu ou volé</td><td>2 heures</td><td>Le dispatcher le signale au support Mambanda avec la référence (le support le marque « Perdu ») ; plainte à la police en cas de vol.</td></tr>
+<tr><td>Colis endommagé</td><td>2 heures</td><td>Photos, signalement au support Mambanda avec la référence ; gardez l’article pour inspection.</td></tr>
+<tr><td>Espèces perdues ou volées</td><td>Le jour même</td><td>Prévenez la finance et le support Mambanda ; plainte à la police.</td></tr>
+<tr><td>Menace, tentative de fraude, faux livreur</td><td>Le jour même</td><td>Ne discutez pas. Partez, puis signalez avec la référence de la course.</td></tr>
+<tr><td>Données client exposées (téléphone perdu, mauvais groupe…)</td><td>Le jour même</td><td>Prévenez votre gérant ; l’entreprise informe Mambanda sous 72 h.</td></tr>
+</table>
+<p class="small">Support Mambanda : <span class="fill">[numéro WhatsApp]</span> · <span class="fill">[support@mambandamarket.com]</span> · horaires <span class="fill">[7h–20h]</span>.</p>
+
+<h2>8. Tableau de bord</h2>
+<p>Chaque transporteur voit son tableau de bord dans le portail. Mambanda le revoit chaque mois avec vous. Objectifs du pilote :</p>
+<table>
+<tr><th>Indicateur</th><th>Calcul</th><th>Objectif</th></tr>
+<tr><td>Acceptation des offres</td><td>Offres acceptées ÷ offres reçues</td><td>≥ 90 %</td></tr>
+<tr><td>Temps de réponse</td><td>Délai médian d’acceptation</td><td>≤ 10 min</td></tr>
+<tr><td>À l’heure</td><td>Livrées avant la promesse ÷ livrées</td><td>≥ 90 %</td></tr>
+<tr><td>Réussite au 1er passage</td><td>Livrées au 1er passage ÷ courses</td><td>≥ 85 %</td></tr>
+<tr><td>Pertes et avaries</td><td>Perdues ou endommagées ÷ courses</td><td>≤ 0,5 %</td></tr>
+<tr><td>Reversement à temps</td><td>Encaissements reversés sous 48 h ÷ encaissements</td><td>100 %</td></tr>
+<tr><td>Réclamations</td><td>Réclamations fondées pour 100 courses</td><td>≤ 1</td></tr>
+</table>
+<p>De bons résultats relèvent votre plafond d’espèces et votre place dans les options des clients. Deux mois sous l’objectif entraînent un plan d’amélioration écrit ; des retards de reversement répétés entraînent la suspension prévue au contrat.</p>
+
+<footer class="doc"><span>Mambanda Delivery · Manuel de service et d’opérations</span><span>delivery.mambandamarket.com</span></footer>
+</body>
+</html>

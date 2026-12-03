@@ -1,0 +1,48 @@
+/* Mambanda carrier onboarding pack — one print-ready style for every document.
+   A4, readable on screen, prints clean (no dark backgrounds). */
+:root { --ink:#12141c; --mute:#5d6375; --line:#dde1d3; --paper:#ffffff; --tint:#f4f5ef; --lime:#c9ee0a; --olive:#4f6500; --warn:#9a5800; --warnbg:#fff6e5; --bad:#c0283f; }
+* { box-sizing: border-box; }
+html { background: var(--tint); }
+body { margin: 0 auto; max-width: 820px; background: var(--paper); color: var(--ink); font: 15px/1.6 "Poppins", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; padding: 48px 56px 64px; }
+header.doc { border-bottom: 3px solid var(--lime); padding-bottom: 18px; margin-bottom: 28px; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 800; letter-spacing: -0.01em; font-size: 15px; }
+.brand .mark { width: 28px; height: 28px; border-radius: 8px; background: var(--lime); display: inline-flex; align-items: center; justify-content: center; font-size: 15px; }
+.brand .sub { color: var(--olive); }
+.lang { float: right; font-size: 12px; color: var(--mute); }
+.lang a { color: var(--olive); }
+h1 { font-size: 28px; line-height: 1.2; margin: 18px 0 6px; letter-spacing: -0.02em; }
+.meta { color: var(--mute); font-size: 13px; }
+h2 { font-size: 18px; margin: 34px 0 10px; padding-top: 6px; border-top: 1px solid var(--line); }
+h3 { font-size: 15px; margin: 22px 0 6px; }
+p, li { margin: 0 0 10px; }
+ol, ul { padding-left: 22px; }
+small, .small { font-size: 12.5px; color: var(--mute); }
+a { color: var(--olive); }
+table { width: 100%; border-collapse: collapse; margin: 10px 0 18px; font-size: 13.5px; }
+th, td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+th { font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--mute); background: var(--tint); }
+code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; }
+code { overflow-wrap: anywhere; background: var(--tint); padding: 1px 5px; border-radius: 4px; }
+pre { background: var(--tint); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; overflow-x: auto; line-height: 1.5; }
+.callout { border: 1px solid var(--line); border-left: 4px solid var(--lime); background: var(--tint); border-radius: 10px; padding: 12px 16px; margin: 14px 0; }
+.review { display: inline-block; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--warn); background: var(--warnbg); border: 1px solid #f0d9a8; border-radius: 999px; padding: 1px 8px; margin-left: 6px; vertical-align: 2px; white-space: nowrap; }
+.draft { border: 1px solid #f0d9a8; background: var(--warnbg); color: #6b3d00; border-radius: 10px; padding: 12px 16px; margin: 0 0 22px; font-size: 13.5px; }
+.fill { background: #fff3b0; padding: 0 4px; border-radius: 3px; font-weight: 600; }
+.clause { margin-left: 0; }
+.clause > li { margin-bottom: 8px; }
+.check { list-style: none; padding-left: 0; }
+.check li { padding-left: 30px; position: relative; }
+.check li::before { content: ""; position: absolute; left: 0; top: 3px; width: 16px; height: 16px; border: 1.5px solid var(--ink); border-radius: 4px; }
+.sign { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; margin-top: 28px; }
+.sign div { border-top: 1px solid var(--ink); padding-top: 6px; font-size: 13px; min-height: 90px; }
+.big { font-size: 22px; font-weight: 800; letter-spacing: 0.25em; }
+footer.doc { margin-top: 40px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 11.5px; color: var(--mute); display: flex; justify-content: space-between; gap: 12px; }
+@media (max-width: 640px) { body { padding: 24px 18px 40px; } .sign { grid-template-columns: 1fr; } table { font-size: 12.5px; display: block; overflow-x: auto; } td code { overflow-wrap: anywhere; } }
+@page { size: A4; margin: 18mm 16mm; }
+@media print {
+  html, body { background: #fff; }
+  body { max-width: none; padding: 0; font-size: 11pt; }
+  h2 { break-after: avoid; } table, pre, .callout, .sign { break-inside: avoid; }
+  a { color: inherit; text-decoration: none; }
+  .lang { display: none; }
+}
